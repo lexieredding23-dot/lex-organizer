@@ -18,7 +18,7 @@
    COLOUR stone ground, white pages, black ink; cobalt, brick red, saffron for the areas
    TYPE Schibsted Grotesk 700 + Schibsted Grotesk
    LAYOUT tabs across the top, week strip full width, list + area cards side by side; stacked on phone */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#151311);--page:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#eeeae5);--mute:light-dark(#615b54,#a8a199);--rule:light-dark(#e2ded8,#38332e);--soft:light-dark(#f5f3f0,#2a2622);--a1:light-dark(#1f4fd6,#8aa5ff);--a2:light-dark(#c8371e,#ff8d77);--a3:light-dark(#9a6600,#f0b43c);--a4:light-dark(#6a3fc2,#b89cff);--a5:light-dark(#0b7480,#5fd0d8);--a0:light-dark(#615b54,#a8a199);--on:light-dark(#fff,#151311)}
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#151311);--page:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#eeeae5);--mute:light-dark(#615b54,#a8a199);--rule:light-dark(#e2ded8,#38332e);--soft:light-dark(#f5f3f0,#2a2622);--a1:light-dark(#1f4fd6,#8aa5ff);--a2:light-dark(#c8371e,#ff8d77);--a3:light-dark(#9a6600,#f0b43c);--a4:light-dark(#6a3fc2,#b89cff);--a5:light-dark(#0b7480,#5fd0d8);--a6:light-dark(#2d7a4b,#7fd3a0);--a0:light-dark(#615b54,#a8a199);--on:light-dark(#fff,#151311)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -201,7 +201,8 @@ const AREAS=[
  {id:'redcot',c:'var(--a2)',name:'Redcot',desc:'REDCOT Ventures: Sticker Stock Warehouse',ex:'Send Q4 docs to accountant #redcot !high',tpl:['Check Relay account balance','Geneva Capital payment','Send docs to accountant','Restock inventory order']},
  {id:'travelex',c:'var(--a3)',name:'Travelex',desc:'Travelex Live: tour travel booking',ex:'Book flights for festival run #travelex tomorrow',tpl:['Book band and crew flights','Match flights for a crew member','Confirm hotel block','Send quarterly invoice']},
  {id:'hitshome',c:'var(--a4)',name:'Hits Home',desc:'Jump Global: Hits Home events',ex:'Confirm badge pickup #hitshome mon',alias:['jump','jumpglobal','hits'],tpl:['Confirm attendance','Badge pickup','Review schedule and venues','Follow up with contacts']},
- {id:'54transport',c:'var(--a5)',name:'54 Transport',desc:'Bookkeeping help: invoices, coding and bills in QuickBooks',ex:'Send December invoices #54 fri',alias:['54','transport','54t'],tpl:['Create and send invoices','Code transactions in QuickBooks','Enter bills in QuickBooks','Follow up on unpaid invoices']}];
+ {id:'54transport',c:'var(--a5)',name:'54 Transport',desc:'Bookkeeping help: invoices, coding and bills in QuickBooks',ex:'Send December invoices #54 fri',alias:['54','transport','54t'],tpl:['Create and send invoices','Code transactions in QuickBooks','Enter bills in QuickBooks','Follow up on unpaid invoices']},
+ {id:'personal',c:'var(--a6)',name:'Personal / Finances',desc:'Bills, money and anything else to remember',ex:'Pay credit card tomorrow #personal',alias:['p','me','finance','finances','money','bills'],tpl:['Pay credit card bill','Check bank balances','Review subscriptions','Move money to savings']}];
 const PRI={high:0,med:1,low:2},PRIN={high:'High',med:'Medium',low:'Low'};
 const LS='lexorg.v1',LSP='lexorg.pw';
 const $=s=>document.querySelector(s);
@@ -255,7 +256,7 @@ async function pull(){
     if(status===503)throw 0;
     if(status!==200)throw 0;
     const before=JSON.stringify(S.items)+JSON.stringify(S.settings);
-    merge(j.data);rev=j.rev||0;if(j.seed)SEED=j.seed;saveLocal();migrateTax();ensureRecurring();render();
+    merge(j.data);rev=j.rev||0;if(j.seed)SEED=j.seed;saveLocal();migrateTax();ensureRecurring();migrateAreas();render();
     const after=JSON.stringify(S.items)+JSON.stringify(S.settings);
     const remoteSame=j.data&&JSON.stringify(j.data.items)===JSON.stringify(S.items)&&JSON.stringify(j.data.settings)===JSON.stringify(S.settings);
     setSync('ok','Synced');
@@ -321,11 +322,12 @@ function row(t,showArea=true){
 const list=(arr,showArea)=>arr.length?`<ul class="tl">${arr.map(t=>row(t,showArea)).join('')}</ul>`:'';
 function qaHTML(area){
   return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task… try tomorrow, fri, !high" aria-label="New task" title="Shortcuts: #redcot #54 !high today tomorrow fri">
-  <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}<option value=""${area===''?' selected':''}>Personal</option></select><button class="btn pri" type="submit" aria-label="Add task">Add</button></form>`;
+  <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}</select><button class="btn pri" type="submit" aria-label="Add task">Add</button></form>`;
 }
 function nav(){
   const o=openT();const n=id=>o.filter(t=>t.area===id).length;
-  const tabs=[['today','Today',''],['week','This week','']].concat(AREAS.map(a=>[a.id,aName(a.id),n(a.id)]),[['taxes','Taxes',''],['notes','Notes',''],['search','Search','']]);
+  const ar=a=>[a.id,aName(a.id),n(a.id)],P=AREAS.find(a=>a.id==='personal');
+  const tabs=[['today','Today',''],['week','This week','']].concat(AREAS.filter(a=>a!==P).map(ar),[['taxes','Taxes',''],ar(P),['notes','Notes',''],['search','Search','']]);
   $('#nav').innerHTML=tabs.map(([id,l,c])=>{const ar=AREAS.find(a=>a.id===id);return`<a href="#${id}" class="${view===id?'on':''}${ar?' area':''}" style="--c:${ar?ar.c:'transparent'}"${view===id?' aria-current="page"':''}>${ar?'<i></i>':''}${esc(l)}${c!==''?`<span class="n">${c}</span>`:''}</a>`}).join('');
 }
 function vToday(){
@@ -368,7 +370,7 @@ function vArea(id){
 function noteCard(n){return`<button class="nc" style="--c:${aCol(n.area)}" data-edit="${esc(n.id)}"><b>${esc(n.title)}${n.sample?'<em class="smp">example</em>':''}</b><p>${esc(n.notes)}</p><small>${esc(aName(n.area))}, ${new Date(n.updated).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small></button>`}
 function vNotes(){
   const ns=all().filter(x=>x.kind==='note'&&(noteFilter==='all'||x.area===noteFilter)).sort((a,b)=>b.updated-a.updated);
-  const ch=[['all','All']].concat(AREAS.map(a=>[a.id,aName(a.id)]),[['','Personal']]);
+  const ch=[['all','All']].concat(AREAS.map(a=>[a.id,aName(a.id)]));
   return`<div class="row"><h2>Notes</h2><button class="btn pri" data-newnote="${noteFilter==='all'?lastArea:noteFilter}">New note</button></div><div class="chips">${ch.map(([k,l])=>`<button class="chip${noteFilter===k?' on':''}" data-nf="${k}">${esc(l)}</button>`).join('')}</div>${ns.length?`<div class="notes">${ns.map(noteCard).join('')}</div>`:'<p class="empty">No notes yet.</p>'}`;
 }
 function vSearch(){
@@ -394,7 +396,7 @@ function route(){const h=location.hash.slice(1);view=['today','week','notes','se
 /* ---------- taxes (tax year 2026, filed in 2027), from Lex's Dec 7 tax to-do list ---------- */
 let SEED=null;
 const taxId=k=>'tax26b-'+k;
-function taxItem(t,i){const[k,area,title,due,pri,notes]=t;return{id:taxId(k),kind:'task',tax:true,area,title,due,pri,notes,done:false,created:1798000000000+i}}
+function taxItem(t,i){const[k,area,title,due,pri,notes]=t;return{id:taxId(k),kind:'task',tax:true,area:area||'personal',title,due,pri,notes,done:false,created:1798000000000+i}}
 function ensureTax(id){}
 function migrateTax(){
   if(!SEED||S.settings.taxv>=SEED.taxv)return;const TAX=SEED.tax;
@@ -414,6 +416,7 @@ function vTaxes(){
   ${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn)}</details>`:''}`;
 }
 
+function migrateAreas(){let n=0;const now=Date.now();for(const id in S.items){const it=S.items[id];if(!it.deleted&&(it.kind==='task'||it.kind==='note')&&!it.area){S.items[id]={...it,area:'personal',updated:now};n++}}if(n)changed()}
 /* ---------- monthly recurring tasks ---------- */
 const RECUR=[
  {k:'yoke-enter',area:'54transport',due:(y,m)=>new Date(y,m,1),pri:'high',title:n=>`Enter Yoke's ${n} storage bill in QuickBooks`,notes:'Yoke bills on the 1st for that month\'s storage.'},
@@ -444,7 +447,7 @@ function openEd(id,kind,area){
   const it=id?S.items[id]:{kind,area:area??lastArea,pri:'med',due:'',title:'',notes:''};
   editing={id,kind:it.kind};
   $('#edH').textContent=(id?'Edit ':'New ')+(it.kind==='note'?'note':'task');
-  $('#f-area').innerHTML=AREAS.map(a=>`<option value="${a.id}">${esc(aName(a.id))}</option>`).join('')+'<option value="">Personal</option>';
+  $('#f-area').innerHTML=AREAS.map(a=>`<option value="${a.id}">${esc(aName(a.id))}</option>`).join('');
   $('#f-title').value=it.title;$('#f-area').value=it.area||'';$('#f-due').value=it.due||'';$('#f-pri').value=it.pri||'med';$('#f-notes').value=it.notes||'';
   $('#f-nl').textContent=it.kind==='note'?'Note':'Details';
   document.querySelectorAll('.tonly').forEach(e=>e.hidden=it.kind==='note');
@@ -509,7 +512,7 @@ $('#stCopy').addEventListener('click',()=>{navigator.clipboard.writeText(JSON.st
 
 window.addEventListener('hashchange',route);
 setInterval(()=>{if(pw)ensureRecurring();if(!document.querySelector('dialog[open]')&&document.activeElement.tagName!=='INPUT')render()},5*60000);
-loadLocal();
+loadLocal();migrateAreas();
 if(location.protocol==='file:'){unlock()}
 else if(pw&&pw!=='-'){ensureRecurring();unlock();pull()}
 else lock('');
