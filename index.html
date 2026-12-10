@@ -25,7 +25,16 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",sys
 button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
 header{padding:28px 0 0}
-.hd{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+.hd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px 24px}
+#qaWrap .tip{margin:6px 0 0}
+header.wrap{padding-top:24px}
+#qaWrap .qa{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;max-width:640px;margin-left:auto}
+#qaWrap .qa input[type=text]{grid-column:1/-1}
+#qaWrap .qa input[type=date]{width:100%}
+#qaWrap .tip{max-width:640px;margin-left:auto}
+@media(max-width:1000px){#qaWrap .qa,#qaWrap .tip{max-width:none;margin-left:0}}
+.qa input[type=date]{width:10.5em}
+@media(max-width:1000px){.hd{grid-template-columns:minmax(0,1fr) auto}#qaWrap{grid-column:1/-1;grid-row:2}}
 h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
 .date{color:var(--mute);margin:6px 0 0}
 .hbtns{display:flex;gap:8px;align-items:center}
@@ -133,7 +142,8 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 #lock[hidden]{display:none}
 .lockbox{width:min(400px,100%);background:var(--page);border-radius:16px;padding:28px;display:grid;gap:14px}
 body.locked header,body.locked main,body.locked footer,body.locked .toast{visibility:hidden}
-@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.qa{grid-template-columns:1fr 1fr}.qa input[type=text]{grid-column:1/-1}.qa .btn{grid-column:1/-1}}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#qaWrap .qa{grid-template-columns:1fr 1fr}#qaWrap .qa .btn{grid-column:1/-1}}
 @media(max-width:600px){.wk{gap:3px}.wd{padding:8px 4px 6px;min-height:150px}.wd em{display:none}.bars{min-height:70px}.day{grid-template-columns:5.5em minmax(0,1fr)}.day .lb b{font-size:19px}main{border-radius:0 0 14px 14px}}
 @media(prefers-reduced-motion:no-preference){.bars i{transition:flex-basis .3s}.t{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 </style>
@@ -142,6 +152,7 @@ body.locked header,body.locked main,body.locked footer,body.locked .toast{visibi
 <header class="wrap">
   <div class="hd">
     <div><h1 id="title">Lex's organizer</h1><p class="date" id="today"></p></div>
+    <div id="qaWrap"></div>
     <div class="hbtns"><span class="sync" id="sync">Saved on this device</span><button class="btn" id="setBtn" type="button">Settings</button></div>
   </div>
   <nav id="nav" aria-label="Views"></nav>
@@ -306,10 +317,10 @@ function row(t,showArea=true){
 }
 const list=(arr,showArea)=>arr.length?`<ul class="tl">${arr.map(t=>row(t,showArea)).join('')}</ul>`:'';
 function qaHTML(area){
-  return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task, e.g. ${esc((AREAS.find(a=>a.id===area)||AREAS[1]).ex)}" aria-label="New task">
+  return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task…" aria-label="New task">
   <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}<option value=""${area===''?' selected':''}>Personal</option></select>
   <input type="date" id="qaD" aria-label="Due date"><select id="qaP" aria-label="Priority"><option value="med">Medium</option><option value="high">High</option><option value="low">Low</option></select><button class="btn pri" type="submit">Add</button></form>
-  <p class="tip">Type <code>#pgp</code> <code>#redcot</code> <code>#travelex</code> <code>#hitshome</code> <code>#54</code>, <code>!high</code>, <code>today</code>, <code>tomorrow</code> or a weekday right in the text.</p>`;
+  <p class="tip">Shortcuts: <code>#redcot</code> <code>#54</code> <code>!high</code> <code>tomorrow</code> <code>fri</code></p>`;
 }
 function nav(){
   const o=openT();const n=id=>o.filter(t=>t.area===id).length;
@@ -329,7 +340,7 @@ function vToday(){
   const strip=days.map((d,i)=>{const tot=cnt[i].reduce((a,b)=>a+b,0);return`<button class="wd${i===0?' today':''}" data-go="week"><small>${i===0?'Today':fmt(d,{weekday:'short'})}</small><strong>${pd(d).getDate()}</strong><span class="bars">${cnt[i].map((c,k)=>c?`<i style="--c:${k<AREAS.length?AREAS[k].c:'var(--a0)'};flex:0 0 ${c/mx*100}%" title="${c} ${esc(k<AREAS.length?aName(AREAS[k].id):'Personal')}"></i>`:'').join('')}</span><em>${tot?tot+(tot===1?' task':' tasks'):'Free'}</em></button>`}).join('');
   const cards=AREAS.map(a=>{const ao=o.filter(x=>x.area===a.id).sort(sortT),hi=ao.filter(x=>x.pri==='high').length,nx=ao.find(x=>x.due);return`<button class="ac" style="--c:${a.c}" data-go="${a.id}"><span class="h"><span>${esc(aName(a.id))}</span><span>${ao.length} open</span></span><span class="b">${hi?`${hi} high priority. `:''}${nx?`Next: <strong>${esc(nx.title)}</strong>, ${lc(dueTxt(nx.due))}`:ao.length?'Nothing with a date yet.':'All clear.'}</span></button>`}).join('');
   const empty=!all().length?`<div class="welcome"><p><b>Your planner is empty.</b> Add your first task above, or load a few marked examples to see how it works. You can remove them in Settings.</p><button class="btn" data-sample="1">Load examples</button></div>`:'';
-  return qaHTML(lastArea)+empty+`<div class="stats"><div class="st${over.length?' warn':''}"><b>${over.length}</b><span>Overdue</span></div><div class="st"><b>${now.length}</b><span>Due today</span></div><div class="st"><b>${restWk}</b><span>Later this week</span></div><div class="st"><b>${doneWk}</b><span>Done in 7 days</span></div></div>
+  return empty+`<div class="stats"><div class="st${over.length?' warn':''}"><b>${over.length}</b><span>Overdue</span></div><div class="st"><b>${now.length}</b><span>Due today</span></div><div class="st"><b>${restWk}</b><span>Later this week</span></div><div class="st"><b>${doneWk}</b><span>Done in 7 days</span></div></div>
   <div class="wk" aria-label="Next seven days">${strip}</div>
   <div class="split"><section><h2>Today</h2>${over.length?'<h3>Overdue</h3>'+list(over):''}${now.length?'<h3>Due today</h3>'+list(now):''}${!over.length&&!now.length?'<p class="empty">Nothing due today.</p>':''}${hiNo.length?'<h3>High priority, no date</h3>'+list(hiNo):''}${soon.length?'<h3>Coming up this week</h3>'+list(soon):''}</section><section><h2>Areas</h2><div class="cards">${cards}</div></section></div>`;
 }
@@ -337,7 +348,7 @@ function vWeek(){
   const o=openT(),t=TODAY(),end=ymd(addD(new Date(),6));
   const block=(b,s,arr,cls='')=>`<div class="day${cls}"><div class="lb"><b>${b}</b><span>${s}</span></div><div>${arr.length?list(arr.sort(sortT)):'<p class="free">Free</p>'}</div></div>`;
   const over=o.filter(x=>x.due&&x.due<t);
-  let h=qaHTML(lastArea)+'<div style="margin-top:20px">';
+  let h='<div>';
   if(over.length)h+=block('Late',over.length+' overdue',over,' now');
   for(let i=0;i<7;i++){const d=ymd(addD(new Date(),i));h+=block(i===0?'Today':i===1?'Tomorrow':fmt(d,{weekday:'short'}),fmt(d,{month:'short',day:'numeric'}),o.filter(x=>x.due===d))}
   const later=o.filter(x=>x.due&&x.due>end),nod=o.filter(x=>!x.due);
@@ -349,7 +360,7 @@ function vArea(id){
   const a=AREAS.find(x=>x.id===id),ts=tasks().filter(x=>x.area===id),o=ts.filter(x=>!x.done),dn=ts.filter(x=>x.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const ov=o.filter(x=>x.due&&x.due<TODAY()).length,ns=all().filter(x=>x.kind==='note'&&x.area===id).sort((a,b)=>b.updated-a.updated);
   const grp=['high','med','low'].map(p=>{const g=o.filter(x=>x.pri===p).sort(sortT);return g.length?`<h3>${PRIN[p]} priority</h3>`+list(g,false):''}).join('');
-  return`<div class="ahead" style="--c:${a.c}"><div><h2>${esc(aName(id))}</h2><p>${aDesc(id)?esc(aDesc(id))+'. ':''}${o.length} open${ov?`, ${ov} overdue`:''}, ${dn.length} done</p></div></div>`+qaHTML(id)+`<div class="chips" style="margin-top:12px" aria-label="Common tasks">${a.tpl.map(t=>`<button class="chip" data-tpl="${esc(t)}" data-tarea="${id}">+ ${esc(t)}</button>`).join('')}</div>`+
+  return`<div class="ahead" style="--c:${a.c}"><div><h2>${esc(aName(id))}</h2><p>${aDesc(id)?esc(aDesc(id))+'. ':''}${o.length} open${ov?`, ${ov} overdue`:''}, ${dn.length} done</p></div></div>`+`<div class="chips" style="margin-top:12px" aria-label="Common tasks">${a.tpl.map(t=>`<button class="chip" data-tpl="${esc(t)}" data-tarea="${id}">+ ${esc(t)}</button>`).join('')}</div>`+
   `<div class="split" style="margin-top:20px"><section><h2>Tasks</h2>${grp||'<p class="empty">No open tasks here. Add one above.</p>'}${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn.slice(0,50),false)}</details>`:''}</section>
   <section><div class="row"><h2>Notes</h2><button class="btn" data-newnote="${id}">New note</button></div>${ns.length?`<div class="cards">${ns.map(noteCard).join('')}</div>`:'<p class="empty">Keep contacts, meeting notes or reference info for this area here.</p>'}</section></div>`;
 }
@@ -376,7 +387,7 @@ function render(){
   if(f==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(keepQa!==null&&$('#qaT')){$('#qaT').value=keepQa;$('#qaT').focus()}
 }
-function route(){const h=location.hash.slice(1);view=['today','week','notes','search','taxes'].concat(AREAS.map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;render();window.scrollTo(0,0);const on=$('#nav .on'),nv=$('#nav');if(on&&(on.offsetLeft<nv.scrollLeft||on.offsetLeft+on.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=on.offsetLeft-16}
+function route(){const h=location.hash.slice(1);view=['today','week','notes','search','taxes'].concat(AREAS.map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;if(!$('#qaT'))$('#qaWrap').innerHTML=qaHTML(lastArea);else if(AREAS.some(a=>a.id===view)&&!$('#qaT').value)$('#qaA').value=view;render();window.scrollTo(0,0);const on=$('#nav .on'),nv=$('#nav');if(on&&(on.offsetLeft<nv.scrollLeft||on.offsetLeft+on.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=on.offsetLeft-16}
 
 
 /* ---------- taxes (tax year 2026, filed in 2027), from Lex's Dec 7 tax to-do list ---------- */
@@ -479,7 +490,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='q'){search=e.target.value;render()}});
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select')||document.querySelector('dialog[open]')||e.metaKey||e.ctrlKey)return;
-  if(e.key==='n'){e.preventDefault();if(!$('#qaT'))location.hash='today';setTimeout(()=>$('#qaT')&&$('#qaT').focus(),0)}
+  if(e.key==='n'){e.preventDefault();$('#qaT').focus()}
   if(e.key==='/'){e.preventDefault();location.hash='search';setTimeout(()=>$('#q')&&$('#q').focus(),0)}
 });
 
