@@ -5,7 +5,7 @@ A personal planner for PGP, Redcot, Travelex, Hits Home / Jump Global and 54 Tra
 - `index.html` is the whole app (no build step).
 - `api/data.js` is a Vercel function that saves everything to Upstash Redis, behind a password.
 
-Without the storage and password set up, the app still works and saves in the browser on that device.
+The whole app is locked until the password is entered. Private starter data (the tax checklist) lives in `api/_seed.js` and is only sent after the password check.
 
 ## One-time setup on Vercel
 

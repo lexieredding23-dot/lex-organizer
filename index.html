@@ -129,6 +129,10 @@ dialog form{padding:22px;display:grid;gap:12px}
 .toast[hidden]{display:none}
 .toast button{background:none;border:0;color:inherit;font-weight:700;min-height:40px;padding:0 12px;cursor:pointer;text-decoration:underline}
 footer{color:var(--mute);font-size:13px;padding-bottom:28px}
+#lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:16px}
+#lock[hidden]{display:none}
+.lockbox{width:min(400px,100%);background:var(--page);border-radius:16px;padding:28px;display:grid;gap:14px}
+body.locked header,body.locked main,body.locked footer,body.locked .toast{visibility:hidden}
 @media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.qa{grid-template-columns:1fr 1fr}.qa input[type=text]{grid-column:1/-1}.qa .btn{grid-column:1/-1}}
 @media(max-width:600px){.wk{gap:3px}.wd{padding:8px 4px 6px;min-height:150px}.wd em{display:none}.bars{min-height:70px}.day{grid-template-columns:5.5em minmax(0,1fr)}.day .lb b{font-size:19px}main{border-radius:0 0 14px 14px}}
 @media(prefers-reduced-motion:no-preference){.bars i{transition:flex-basis .3s}.t{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
@@ -162,24 +166,26 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
   <h2>Settings</h2>
   <h3 style="margin-top:0">Sync</h3>
   <p class="tip" id="stSync" style="margin:0"></p>
-  <div class="acts" style="justify-content:flex-start"><button class="btn" id="stPw" type="button">Change sync password</button><button class="btn" id="stCopy" type="button">Copy backup</button><button class="btn" id="stSample" type="button">Load examples</button></div>
+  <div class="acts" style="justify-content:flex-start"><button class="btn" id="stPw" type="button">Lock and sign out of this device</button><button class="btn" id="stCopy" type="button">Copy backup</button><button class="btn" id="stSample" type="button">Load examples</button></div>
   <div class="acts"><button class="btn pri" id="stCancel" type="button">Done</button></div>
 </form></dialog>
 
-<dialog id="pw"><form id="pwF" method="dialog">
-  <h2>Unlock sync</h2>
-  <p class="tip" style="margin:0">Enter the password you set on Vercel (APP_PASSWORD). It stays on this device so you only type it once.</p>
-  <label class="fld">Password<input id="pwIn" type="password" autocomplete="current-password" required></label>
-  <p class="err" id="pwErr" hidden>That password didn't work. Try again.</p>
-  <div class="acts"><button class="btn ghost" id="pwSkip" type="button">Use this device only</button><button class="btn pri" type="submit">Unlock</button></div>
-</form></dialog>
+<section id="lock" hidden>
+  <form id="pwF" class="lockbox" autocomplete="on">
+    <h1>Lex's organizer</h1>
+    <p class="tip" style="margin:0">Enter your password to open your planner.</p>
+    <label class="fld">Password<input id="pwIn" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="pwErr" hidden></p>
+    <button class="btn pri" type="submit">Unlock</button>
+  </form>
+</section>
 
 <script>
 {
 const AREAS=[
  {id:'pgp',c:'var(--a1)',name:'PGP',desc:'Premier Global Production: tour crew and production',ex:'Send crew list for fall run #pgp fri !high',tpl:['Confirm crew flights and hotels','Send updated crew list','Advance next show','Submit crew invoices']},
- {id:'redcot',c:'var(--a2)',name:'Redcot',desc:'REDCOT Ventures LLC (Sticker Stock Warehouse), partnership with Anthony',ex:'Send Q4 docs to accountant #redcot !high',tpl:['Check Relay account balance','Geneva Capital payment','Send docs to accountant','Restock inventory order']},
- {id:'travelex',c:'var(--a3)',name:'Travelex',desc:'Travelex Live (REDRUN LLC, S corp): tour travel booking',ex:'Book flights for festival run #travelex tomorrow',tpl:['Book band and crew flights','Match flights for a crew member','Confirm hotel block','Send quarterly invoice']},
+ {id:'redcot',c:'var(--a2)',name:'Redcot',desc:'REDCOT Ventures: Sticker Stock Warehouse',ex:'Send Q4 docs to accountant #redcot !high',tpl:['Check Relay account balance','Geneva Capital payment','Send docs to accountant','Restock inventory order']},
+ {id:'travelex',c:'var(--a3)',name:'Travelex',desc:'Travelex Live: tour travel booking',ex:'Book flights for festival run #travelex tomorrow',tpl:['Book band and crew flights','Match flights for a crew member','Confirm hotel block','Send quarterly invoice']},
  {id:'hitshome',c:'var(--a4)',name:'Hits Home',desc:'Jump Global: Hits Home events',ex:'Confirm badge pickup #hitshome mon',alias:['jump','jumpglobal','hits'],tpl:['Confirm attendance','Badge pickup','Review schedule and venues','Follow up with contacts']},
  {id:'54transport',c:'var(--a5)',name:'54 Transport',desc:'Bookkeeping help: invoices, coding and bills in QuickBooks',ex:'Send December invoices #54 fri',alias:['54','transport','54t'],tpl:['Create and send invoices','Code transactions in QuickBooks','Enter bills in QuickBooks','Follow up on unpaid invoices']}];
 const PRI={high:0,med:1,low:2},PRIN={high:'High',med:'Medium',low:'Low'};
@@ -215,7 +221,7 @@ function put(item){item.updated=Date.now();S.items[item.id]=item;changed()}
 function changed(){saveLocal();render();schedulePush()}
 
 /* ---------- sync with /api/data ---------- */
-function setSync(s,msg){syncState=s;if(s==='ok'||s==='local')setTimeout(()=>{migrateTax();ensureRecurring()},0);const el=$('#sync');el.className='sync'+(s==='ok'?' ok':s==='err'?' err':'');el.textContent=msg}
+function setSync(s,msg){syncState=s;const el=$('#sync');el.className='sync'+(s==='ok'?' ok':s==='err'?' err':'');el.textContent=msg}
 function merge(remote){
   if(!remote)return;
   const ri=remote.items||{};
@@ -231,11 +237,11 @@ async function pull(){
   if(location.protocol==='file:'){setSync('local','Saved on this device');return false}
   try{
     const{status,j}=await api('GET');
-    if(status===503){setSync('local','Saved on this device (sync not set up)');return false}
-    if(status===401){if(pw!=='-')askPw(!!pw);else setSync('local','Saved on this device');return false}
+    if(status===401){askPw(true);return false}
+    if(status===503)throw 0;
     if(status!==200)throw 0;
     const before=JSON.stringify(S.items)+JSON.stringify(S.settings);
-    merge(j.data);rev=j.rev||0;saveLocal();render();
+    merge(j.data);rev=j.rev||0;if(j.seed)SEED=j.seed;saveLocal();migrateTax();ensureRecurring();render();
     const after=JSON.stringify(S.items)+JSON.stringify(S.settings);
     const remoteSame=j.data&&JSON.stringify(j.data.items)===JSON.stringify(S.items)&&JSON.stringify(j.data.settings)===JSON.stringify(S.settings);
     setSync('ok','Synced');
@@ -243,10 +249,10 @@ async function pull(){
     return before!==after||true;
   }catch(e){setSync('err','Offline, saved on this device');return false}
 }
-function schedulePush(ms){if(syncState==='local'&&!pw)return;dirty=true;clearTimeout(pushT);pushT=setTimeout(push,ms??700)}
+function schedulePush(ms){if(!pw)return;dirty=true;clearTimeout(pushT);pushT=setTimeout(push,ms??700)}
 async function push(){
   if(pushing){schedulePush(400);return}
-  if(!pw||pw==='-')return;
+  if(!pw)return;
   pushing=true;dirty=false;
   try{
     for(let i=0;i<3;i++){
@@ -254,17 +260,25 @@ async function push(){
       if(status===200){rev=j.rev;saveLocal();setSync('ok','Synced');break}
       if(status===409){merge(j.data);rev=j.rev||0;saveLocal();render();continue}
       if(status===401){askPw(true);break}
-      if(status===503){setSync('local','Saved on this device (sync not set up)');break}
+      if(status===503)throw 0;
       throw 0;
     }
   }catch(e){dirty=true;setSync('err','Offline, saved on this device')}
   pushing=false;
 }
-function askPw(bad){const d=$('#pw');$('#pwErr').hidden=!bad;$('#pwIn').value='';if(!d.open)d.showModal()}
-$('#pwF').addEventListener('submit',e=>{e.preventDefault();pw=$('#pwIn').value;try{localStorage.setItem(LSP,pw)}catch(x){}$('#pw').close();pull()});
-$('#pwSkip').addEventListener('click',()=>{pw='-';try{localStorage.setItem(LSP,'-')}catch(x){}$('#pw').close();setSync('local','Saved on this device')});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pw&&pw!=='-')pull()});
-setInterval(()=>{if(!document.hidden&&pw&&pw!=='-'&&!pushing)pull()},60000);
+function lock(msg){document.body.classList.add('locked');$('#lock').hidden=false;$('#main').innerHTML='';const e=$('#pwErr');e.hidden=!msg;e.textContent=msg||'';$('#pwIn').value='';setTimeout(()=>$('#pwIn').focus(),0)}
+function unlock(){document.body.classList.remove('locked');$('#lock').hidden=true;route()}
+function askPw(bad){pw=null;try{localStorage.removeItem(LSP)}catch(x){}lock(bad?"That password didn't work. Try again.":'')}
+function forget(){pw=null;S={items:{},settings:{areas:{},updated:0}};rev=0;try{localStorage.removeItem(LSP);localStorage.removeItem(LS)}catch(x){}lock('')}
+$('#pwF').addEventListener('submit',async e=>{e.preventDefault();const tryPw=$('#pwIn').value;const btn=$('#pwF button');btn.disabled=true;btn.textContent='Checking…';
+  pw=tryPw;let ok=false,msg='';
+  try{const{status}=await api('GET');if(status===200)ok=true;else if(status===401)msg="That password didn't work. Try again.";else if(status===503)msg='The password isn\'t set up on Vercel yet (APP_PASSWORD and the Upstash database).';else msg='Something went wrong. Try again in a moment.'}catch(x){msg="Can't reach the server. Check your connection."}
+  btn.disabled=false;btn.textContent='Unlock';
+  if(!ok){pw=null;lock(msg);return}
+  try{localStorage.setItem(LSP,pw)}catch(x){}unlock();pull()});
+
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pw)pull()});
+setInterval(()=>{if(!document.hidden&&pw&&!pushing)pull()},60000);
 
 /* ---------- quick add parsing ---------- */
 const WD={sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};
@@ -353,6 +367,7 @@ function vSearch(){
 }
 let lastArea='pgp';
 function render(){
+  if(document.body.classList.contains('locked'))return;
   $('#today').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
   nav();
   const m=$('#main'),f=document.activeElement&&document.activeElement.id;
@@ -365,49 +380,12 @@ function route(){const h=location.hash.slice(1);view=['today','week','notes','se
 
 
 /* ---------- taxes (tax year 2026, filed in 2027), from Lex's Dec 7 tax to-do list ---------- */
-const TAXDOC='https://drive.google.com/file/d/1Tm5rgabBbIkU8EC9-Fa8IfTi09fEpbtS/view',TAXART='https://claude.ai/artifact/XZeyWx5dwYpXmjt3omaGuH';
-const TAX=[
- ['cpa','','Book a CPA consultation: REDRUN S corp, Redcot partnership, payroll and your 1040','2026-12-11','high','Ask: S corp payroll or a regular LLC for 2026? What salary is reasonable? Option: Donna Blackwell, Mount Juliet, 615-773-2736, consult $150.'],
- ['jim','','Follow up with Jim Descano on missing refunds','2026-12-14','high','Your 2025 federal refund (about $1,721) and the 2024 one had not arrived as of your September follow-up. Also check IRS "Where\'s My Refund".'],
- ['miles','','Write down your 2026 business mileage (date, purpose, miles)','2026-12-31','med',''],
- ['est4','','Q4 estimated tax payment, if PGP withholding won\'t cover business income','2027-01-15','med','Form 1040-ES.'],
- ['1040','','Your Form 1040 (or extension on Form 4868)','2027-04-15','high','Needs your PGP W-2, K-1s from REDRUN and Redcot, and mileage.'],
- ['w2','pgp','Get your 2026 W-2 from Premier Global Production','2027-02-01','med',''],
- ['irs2553','travelex','Call the IRS: was REDRUN\'s Form 2553 accepted, and what\'s the effective date?','2026-12-11','high','800-829-4933, 7 AM to 7 PM. Ask them to mail the acceptance letter (CP261). Have the EIN and formation date (Jan 27, 2026) ready.'],
- ['relay','travelex','Review the Relay spreadsheet and note what each transfer was','2026-12-11','med','$1,039.98 paid to you (Northwest FCU), $8,233.74 in Capital One payments, $2,600 of transfers in (Apr 14, Sep 8).'],
- ['card','travelex','Check: is Capital One card 5481 in the business\'s name or yours?','2026-12-11','med',''],
- ['decide','travelex','Decide with the CPA: keep the S corp and run payroll, or file as a regular LLC for 2026','2026-12-18','high','Depends on whether the 2553 election was accepted.'],
- ['inv-paid','travelex','Mark invoices 003, 004 and 006 paid in the tracker, plus the TACS commission','2026-12-18','med','Crow Island paid $2,352.75 on Oct 22. TACS commission $563.85 on Oct 9.'],
- ['inv-dup','travelex','Fix the two invoices both numbered 006 (INK and Homewood Suites commission)','2026-12-18','med',''],
- ['payroll','travelex','If S corp: set up payroll, register with TN Dept of Labor, run payroll by Dec 31','2026-12-28','high','Gusto, ADP or QuickBooks Payroll. TN Department of Labor registration is for unemployment insurance.'],
- ['opagr','travelex','Sign and date the REDRUN operating agreement and fill in your capital contribution','2026-12-31','med',''],
- ['deeds','travelex','Record REDRUN\'s Articles of Organization with the Davidson County Register of Deeds','2026-12-31','med',''],
- ['spend','travelex','Enter Q4 card charges in the Financial Spend sheet and fix the categories','2026-12-31','med','Remove entertainment and personal items. Move flights, trains and hotels from R&D to Travel.'],
- ['w9-t','travelex','Get a W-9 from anyone REDRUN paid as a contractor in 2026','2026-12-31','med',''],
- ['stmts','travelex','Save December bank and card statements to the Accounting folder','2027-01-08','low',''],
- ['941','travelex','W-2, Forms 941 and 940 (if payroll ran); 1099-NEC for contractors paid $2,000+','2027-02-01','high',''],
- ['1120s','travelex','REDRUN Form 1120-S (or extension on Form 7004)','2027-03-15','high',''],
- ['ar-t','travelex','Tennessee annual report for REDRUN LLC','2027-04-01','high','TN Secretary of State, tncab.tnsos.gov.'],
- ['fae-t','travelex','Tennessee franchise & excise tax return for REDRUN','2027-04-15','high',''],
- ['anthony','redcot','Ask Anthony: were Forms 1065 filed for 2023, 2024 and 2025?','2026-12-11','high','Also: who files them, what are the ownership percentages, and get a copy of the operating agreement. If returns weren\'t filed, tell the CPA right away.'],
- ['stripe','redcot','Move stripe_backup_code.txt out of the shared Redcot folder into a password manager','2026-12-11','med',''],
- ['own','redcot','Settle the ownership change: sign the 51/49 proposal with an effective date, or note it didn\'t happen','2026-12-31','high','The April 3 proposal (50/50 to 51% you, 49% Anthony) is unsigned. If signed, amend the operating agreement. The CPA needs this to split 2026 income.'],
- ['qb-code','redcot','Code all 2026 transactions in QuickBooks','2026-12-31','high',''],
- ['inventory','redcot','Count sticker inventory and supplies on Dec 31 (quantity and cost)','2026-12-31','high','The return needs year-end inventory.'],
- ['salestax','redcot','Confirm Redcot is registered for Tennessee sales tax and has filed returns','2026-12-31','med','Ask the CPA about online sales to other states.'],
- ['tn-check','redcot','Confirm Redcot\'s TN franchise & excise returns and annual reports are filed','2026-12-31','med',''],
- ['qb-rec','redcot','Reconcile each bank and card account in QuickBooks through Dec 31','2027-01-15','high',''],
- ['1099k','redcot','Download 2026 tax forms from Stripe and other payment apps (1099-K); get contractor W-9s','2027-01-31','med',''],
- ['qb-pl','redcot','Run the 2026 Profit and Loss and Balance Sheet from QuickBooks for the CPA','2027-01-31','high',''],
- ['1065','redcot','Redcot Form 1065 (or extension on Form 7004); K-1s to partners','2027-03-15','high',''],
- ['ar-r','redcot','Tennessee annual report for Redcot Ventures LLC','2027-04-01','high','TN Secretary of State, tncab.tnsos.gov.'],
- ['fae-r','redcot','Tennessee franchise & excise tax return for Redcot','2027-04-15','high',''],
-];
+let SEED=null;
 const taxId=k=>'tax26b-'+k;
 function taxItem(t,i){const[k,area,title,due,pri,notes]=t;return{id:taxId(k),kind:'task',tax:true,area,title,due,pri,notes,done:false,created:1798000000000+i}}
 function ensureTax(id){}
 function migrateTax(){
-  if(S.settings.taxv>=2)return;
+  if(!SEED||S.settings.taxv>=SEED.taxv)return;const TAX=SEED.tax;
   const now=Date.now();
   for(const id in S.items){const it=S.items[id];if(id.startsWith('tax26-')&&!it.done&&!it.deleted)S.items[id]={...it,deleted:true,updated:now}}
   TAX.forEach((t,i)=>{const id=taxId(t[0]);if(!S.items[id])S.items[id]={...taxItem(t,i),updated:now}});
@@ -419,7 +397,7 @@ function vTaxes(){
   const months={};open.forEach(x=>{const m=(x.due||'9999-12').slice(0,7);(months[m]=months[m]||[]).push(x)});
   const dn=ts.filter(x=>x.done);
   return`<div class="ahead" style="--c:var(--ink);"><div><h2>Taxes</h2><p>Tax year 2026, filed in 2027. ${done} of ${ts.length} done.${next?` Next: ${esc(next.title)}, ${lc(dueTxt(next.due))}.`:''}</p></div></div>
-  <p class="tip" style="margin:0 0 16px">From your Dec 7 tax to-do list (<a href="${TAXDOC}" target="_blank" rel="noopener">PDF</a>, <a href="${TAXART}" target="_blank" rel="noopener">full checklist</a>). REDRUN / Travelex Live is the S corp, Redcot is the partnership with Anthony. Each item also lives in its area tab and shows up in Today and This week. General guidance, not tax advice: confirm with your CPA.</p>
+  <p class="tip" style="margin:0 0 16px">From your Dec 7 tax to-do list${SEED?` (<a href="${esc(SEED.taxDoc)}" target="_blank" rel="noopener">PDF</a>, <a href="${esc(SEED.taxChecklist)}" target="_blank" rel="noopener">full checklist</a>)`:''}. Each item also lives in its area tab and shows up in Today and This week. General guidance, not tax advice: confirm with your CPA.</p>
   ${Object.keys(months).sort().map(m=>`<div class="day"><div class="lb"><b>${pd(m+'-01').toLocaleDateString('en-US',{month:'short'})}</b><span>${m.slice(0,4)}</span></div><div>${list(months[m])}</div></div>`).join('')}
   ${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn)}</details>`:''}`;
 }
@@ -504,7 +482,7 @@ document.addEventListener('keydown',e=>{
 });
 
 function openSettings(){
-  $('#stSync').textContent=syncState==='ok'?'Synced to your Vercel storage. Changes from your other devices show up within a minute.':pw==='-'?'This device is not syncing. Your data is saved in this browser only.':'Not syncing yet. Your data is saved in this browser. See the README to turn on sync.';
+  $('#stSync').textContent=syncState==='ok'?'Synced and password protected. Changes from your other devices show up within a minute.':'Offline right now. Changes are saved on this device and will sync when you are back online.';
   $('#stSample').textContent=all().some(x=>x.sample)?'Remove examples':'Load examples';
   $('#st').showModal();
 }
@@ -512,14 +490,15 @@ $('#setBtn').addEventListener('click',openSettings);
 $('#stCancel').addEventListener('click',()=>$('#st').close());
 $('#stF').addEventListener('submit',e=>{e.preventDefault();$('#st').close()});
 $('#stSample').addEventListener('click',()=>{$('#st').close();all().some(x=>x.sample)?removeSamples():addSamples()});
-$('#stPw').addEventListener('click',()=>{$('#st').close();pw=null;askPw(false)});
+$('#stPw').addEventListener('click',()=>{$('#st').close();forget()});
 $('#stCopy').addEventListener('click',()=>{navigator.clipboard.writeText(JSON.stringify(S,null,1)).then(()=>toast('Backup copied. Paste it into a note or email to yourself.')).catch(()=>toast("Couldn't copy on this browser."))});
 
 window.addEventListener('hashchange',route);
-setInterval(()=>{ensureRecurring();if(!document.querySelector('dialog[open]')&&document.activeElement.tagName!=='INPUT')render()},5*60000);
-loadLocal();migrateTax();ensureRecurring();route();
-$('#pw').addEventListener('close',()=>{if(!pw)setSync('local','Saved on this device (sync locked)')});
-if(pw&&pw!=='-')pull();else if(pw!=='-'&&location.protocol!=='file:')fetch('/api/data',{headers:{Authorization:'Bearer '}}).then(r=>{if(r.status===401)askPw(false);else if(r.status===503)setSync('local','Saved on this device (sync not set up)');else if(r.status!==200)setSync('err','Sync error, saved on this device')}).catch(()=>setSync('err','Offline, saved on this device'));
+setInterval(()=>{if(pw)ensureRecurring();if(!document.querySelector('dialog[open]')&&document.activeElement.tagName!=='INPUT')render()},5*60000);
+loadLocal();
+if(location.protocol==='file:'){unlock()}
+else if(pw&&pw!=='-'){ensureRecurring();unlock();pull()}
+else lock('');
 }
 </script>
 </body>
