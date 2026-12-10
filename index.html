@@ -28,6 +28,9 @@ header{padding:28px 0 0}
 .hd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 24px}
 #qaWrap .tip{margin:6px 0 0}
 header.wrap{padding-top:24px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{height:76px;width:auto;flex:none;border-radius:12px;background:#000}
+@media(max-width:600px){.brand img{height:60px}.brand{gap:10px}.hbtns .sync{font-size:0}.hbtns .sync::before{margin-right:0}}
 #qaWrap .qa{grid-template-columns:minmax(0,1fr) auto auto;gap:6px;max-width:520px;margin-left:auto}
 #qaWrap .qa input,#qaWrap .qa select{min-height:40px;font-size:16px;padding:0 10px}
 #qaWrap .qa select{max-width:9em}
@@ -151,7 +154,7 @@ body.locked header,body.locked main,body.locked footer,body.locked .toast{visibi
 <body>
 <header class="wrap">
   <div class="hd">
-    <div><h1 id="title">Lex's organizer</h1><p class="date" id="today"></p></div>
+    <div class="brand"><img src="/img/logo.png" alt="" width="54" height="72"><div><h1 id="title">Lex's organizer</h1><p class="date" id="today"></p></div></div>
     <div id="qaWrap"></div>
     <div class="hbtns"><span class="sync" id="sync">Saved on this device</span><button class="btn" id="setBtn" type="button">Settings</button></div>
   </div>
