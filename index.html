@@ -41,6 +41,9 @@ header.wrap{padding-top:24px}
 h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
 .date{color:var(--mute);margin:6px 0 0}
 .hbtns{display:flex;gap:8px;align-items:center}
+.hside{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.pgpsw{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);min-height:36px;cursor:pointer}
+.pgpsw input{width:20px;height:20px;margin:0;accent-color:var(--a1);cursor:pointer}
 .sync{font-size:13px;color:var(--mute);white-space:nowrap}
 .sync::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px;vertical-align:1px}
 .sync.ok::before{background:#2f9e5b}.sync.err::before{background:var(--a2)}
@@ -156,7 +159,7 @@ body.locked header,body.locked main,body.locked footer,body.locked .toast{visibi
   <div class="hd">
     <div class="brand"><img src="/img/logo.png" alt="" width="54" height="72"><div><h1 id="title">Lex's organizer</h1><p class="date" id="today"></p></div></div>
     <div id="qaWrap"></div>
-    <div class="hbtns"><span class="sync" id="sync">Saved on this device</span><button class="btn" id="setBtn" type="button">Settings</button></div>
+    <div class="hside"><div class="hbtns"><span class="sync" id="sync">Saved on this device</span><button class="btn" id="setBtn" type="button">Settings</button></div><label class="pgpsw"><input type="checkbox" id="stPgp"> Show PGP</label></div>
   </div>
   <nav id="nav" aria-label="Views"></nav>
 </header>
@@ -180,9 +183,6 @@ body.locked header,body.locked main,body.locked footer,body.locked .toast{visibi
   <h2>Settings</h2>
   <h3 style="margin-top:0">Sync</h3>
   <p class="tip" id="stSync" style="margin:0"></p>
-  <h3>Areas</h3>
-  <label class="fld" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:500;min-height:44px"><input type="checkbox" id="stPgp" style="width:22px;height:22px;min-height:0;margin:0"> Show PGP</label>
-  <p class="tip" style="margin:0">Turn PGP off when you keep track of it somewhere else. Its tab, tasks and notes are hidden but kept, and come back when you turn it on.</p>
   <h3>More</h3>
   <div class="acts" style="justify-content:flex-start"><button class="btn" id="stPw" type="button">Lock and sign out of this device</button><button class="btn" id="stCopy" type="button">Copy backup</button><button class="btn" id="stSample" type="button">Load examples</button></div>
   <div class="acts"><button class="btn pri" id="stCancel" type="button">Done</button></div>
@@ -201,11 +201,11 @@ body.locked header,body.locked main,body.locked footer,body.locked .toast{visibi
 <script>
 {
 const AREAS=[
- {id:'pgp',c:'var(--a1)',name:'PGP',desc:'Premier Global Production: tour crew and production',ex:'Send crew list for fall run #pgp fri !high',tpl:['Confirm crew flights and hotels','Send updated crew list','Advance next show','Submit crew invoices']},
  {id:'redcot',c:'var(--a2)',name:'Redcot',desc:'REDCOT Ventures: Sticker Stock Warehouse',ex:'Send Q4 docs to accountant #redcot !high',tpl:['Check Relay account balance','Geneva Capital payment','Send docs to accountant','Restock inventory order']},
  {id:'travelex',c:'var(--a3)',name:'Travelex',desc:'Travelex Live: tour travel booking',ex:'Book flights for festival run #travelex tomorrow',tpl:['Book band and crew flights','Match flights for a crew member','Confirm hotel block','Send quarterly invoice']},
  {id:'hitshome',c:'var(--a4)',name:'Hits Home',desc:'Jump Global: Hits Home events',ex:'Confirm badge pickup #hitshome mon',alias:['jump','jumpglobal','hits'],tpl:['Confirm attendance','Badge pickup','Review schedule and venues','Follow up with contacts']},
  {id:'54transport',c:'var(--a5)',name:'54 Transport',desc:'Bookkeeping help: invoices, coding and bills in QuickBooks',ex:'Send December invoices #54 fri',alias:['54','transport','54t'],tpl:['Create and send invoices','Code transactions in QuickBooks','Enter bills in QuickBooks','Follow up on unpaid invoices']},
+ {id:'pgp',c:'var(--a1)',name:'PGP',desc:'Premier Global Production: tour crew and production',ex:'Send crew list for fall run #pgp fri !high',tpl:['Confirm crew flights and hotels','Send updated crew list','Advance next show','Submit crew invoices']},
  {id:'personal',c:'var(--a6)',name:'Personal / Finances',desc:'Bills, money and anything else to remember',ex:'Pay credit card tomorrow #personal',alias:['p','me','finance','finances','money','bills'],tpl:['Pay credit card bill','Check bank balances','Review subscriptions','Move money to savings']}];
 const PRI={high:0,med:1,low:2},PRIN={high:'High',med:'Medium',low:'Low'};
 const LS='lexorg.v1',LSP='lexorg.pw';
@@ -391,7 +391,7 @@ let lastArea='pgp';
 function render(){
   if(document.body.classList.contains('locked'))return;
   $('#today').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
-  nav();
+  nav();$('#stPgp').checked=!off('pgp');
   const m=$('#main'),f=document.activeElement&&document.activeElement.id;
   const keepQa=f==='qaT'?$('#qaT').value:null;
   m.innerHTML=view==='today'?vToday():view==='week'?vWeek():view==='notes'?vNotes():view==='taxes'?vTaxes():view==='search'?vSearch():view==='review'?vReview():vArea(view);
@@ -542,10 +542,9 @@ document.addEventListener('keydown',e=>{
 function openSettings(){
   $('#stSync').textContent=syncState==='ok'?'Synced and password protected. Changes from your other devices show up within a minute.':'Offline right now. Changes are saved on this device and will sync when you are back online.';
   $('#stSample').textContent=all().some(x=>x.sample)?'Remove examples':'Load examples';
-  $('#stPgp').checked=!off('pgp');
   $('#st').showModal();
 }
-$('#stPgp').addEventListener('change',e=>{const now=Date.now();S.settings={...S.settings,off:{...(S.settings.off||{}),pgp:!e.target.checked},updated:now};changed();$('#qaWrap').innerHTML=qaHTML(off(lastArea)?(AON()[0]||{}).id:lastArea);route();toast(e.target.checked?'PGP is back.':'PGP is hidden. Turn it back on in Settings.')});
+$('#stPgp').addEventListener('change',e=>{const now=Date.now();S.settings={...S.settings,off:{...(S.settings.off||{}),pgp:!e.target.checked},updated:now};changed();$('#qaWrap').innerHTML=qaHTML(off(lastArea)?(AON()[0]||{}).id:lastArea);route();toast(e.target.checked?'PGP is back.':'PGP is hidden. Tick Show PGP to bring it back.')});
 $('#setBtn').addEventListener('click',openSettings);
 $('#stCancel').addEventListener('click',()=>$('#st').close());
 $('#stF').addEventListener('submit',e=>{e.preventDefault();$('#st').close()});
