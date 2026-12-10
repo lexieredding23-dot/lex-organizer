@@ -224,7 +224,7 @@ let pw=null,rev=0,syncState='local',pushT=0,pushing=false,dirty=false;
 /* ---------- storage ---------- */
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.items){S=j;rev=j.rev||0}}catch(e){}try{pw=localStorage.getItem(LSP)}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({...S,rev}))}catch(e){}}
-const aName=id=>(AREAS.find(a=>a.id===id)||{name:'Personal'}).name;
+const aName=id=>id==='taxes'?'Taxes':(AREAS.find(a=>a.id===id)||{name:'Personal'}).name;
 const aDesc=id=>(AREAS.find(a=>a.id===id)||{}).desc||'';
 const aCol=id=>(AREAS.find(a=>a.id===id)||{c:'var(--a0)'}).c;
 const all=()=>Object.values(S.items).filter(i=>!i.deleted);
@@ -396,7 +396,7 @@ function route(){const h=location.hash.slice(1);view=['today','week','notes','se
 /* ---------- taxes (tax year 2026, filed in 2027), from Lex's Dec 7 tax to-do list ---------- */
 let SEED=null;
 const taxId=k=>'tax26b-'+k;
-function taxItem(t,i){const[k,area,title,due,pri,notes]=t;return{id:taxId(k),kind:'task',tax:true,area:area||'personal',title,due,pri,notes,done:false,created:1798000000000+i}}
+function taxItem(t,i){const[k,area,title,due,pri,notes]=t;return{id:taxId(k),kind:'task',tax:true,area:area||'taxes',title,due,pri,notes,done:false,created:1798000000000+i}}
 function ensureTax(id){}
 function migrateTax(){
   if(!SEED||S.settings.taxv>=SEED.taxv)return;const TAX=SEED.tax;
@@ -416,7 +416,7 @@ function vTaxes(){
   ${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn)}</details>`:''}`;
 }
 
-function migrateAreas(){let n=0;const now=Date.now();for(const id in S.items){const it=S.items[id];if(!it.deleted&&(it.kind==='task'||it.kind==='note')&&!it.area){S.items[id]={...it,area:'personal',updated:now};n++}}if(n)changed()}
+function migrateAreas(){let n=0;const now=Date.now();for(const id in S.items){const it=S.items[id];if(!it.deleted&&it.tax&&(it.area==='personal'||!it.area)){S.items[id]={...it,area:'taxes',updated:now};n++;continue}if(!it.deleted&&(it.kind==='task'||it.kind==='note')&&!it.area){S.items[id]={...it,area:'personal',updated:now};n++}}if(n)changed()}
 /* ---------- monthly recurring tasks ---------- */
 const RECUR=[
  {k:'yoke-enter',area:'54transport',due:(y,m)=>new Date(y,m,1),pri:'high',title:n=>`Enter Yoke's ${n} storage bill in QuickBooks`,notes:'Yoke bills on the 1st for that month\'s storage.'},
@@ -447,7 +447,7 @@ function openEd(id,kind,area){
   const it=id?S.items[id]:{kind,area:area??lastArea,pri:'med',due:'',title:'',notes:''};
   editing={id,kind:it.kind};
   $('#edH').textContent=(id?'Edit ':'New ')+(it.kind==='note'?'note':'task');
-  $('#f-area').innerHTML=AREAS.map(a=>`<option value="${a.id}">${esc(aName(a.id))}</option>`).join('');
+  $('#f-area').innerHTML=AREAS.map(a=>`<option value="${a.id}">${esc(aName(a.id))}</option>`).join('')+'<option value="taxes">Taxes (general)</option>';
   $('#f-title').value=it.title;$('#f-area').value=it.area||'';$('#f-due').value=it.due||'';$('#f-pri').value=it.pri||'med';$('#f-notes').value=it.notes||'';
   $('#f-nl').textContent=it.kind==='note'?'Note':'Details';
   document.querySelectorAll('.tonly').forEach(e=>e.hidden=it.kind==='note');
