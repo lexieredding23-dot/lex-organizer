@@ -217,7 +217,7 @@ function put(item){item.updated=Date.now();S.items[item.id]=item;changed()}
 function changed(){saveLocal();render();schedulePush()}
 
 /* ---------- sync with /api/data ---------- */
-function setSync(s,msg){syncState=s;if(s==='ok'||s==='local')setTimeout(migrateTax,0);const el=$('#sync');el.className='sync'+(s==='ok'?' ok':s==='err'?' err':'');el.textContent=msg}
+function setSync(s,msg){syncState=s;if(s==='ok'||s==='local')setTimeout(()=>{migrateTax();ensureRecurring()},0);const el=$('#sync');el.className='sync'+(s==='ok'?' ok':s==='err'?' err':'');el.textContent=msg}
 function merge(remote){
   if(!remote)return;
   const ri=remote.items||{};
@@ -424,6 +424,27 @@ function vTaxes(){
   ${Object.keys(months).sort().map(m=>`<div class="day"><div class="lb"><b>${pd(m+'-01').toLocaleDateString('en-US',{month:'short'})}</b><span>${m.slice(0,4)}</span></div><div>${list(months[m])}</div></div>`).join('')}
   ${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn)}</details>`:''}`;
 }
+
+/* ---------- monthly recurring tasks ---------- */
+const RECUR=[
+ {k:'yoke-bill',area:'54transport',day:1,pri:'high',title:m=>`Enter and pay Yoke's ${m} storage bill`,notes:'Yoke bills on the 1st for that month\'s storage.'},
+ {k:'storage-inv',area:'54transport',day:'last',pri:'high',title:m=>`Send ${m} storage invoice`,notes:'Invoice goes out on the last day of the month for that month\'s storage.'},
+];
+const RECUR_START='2026-12';
+function ensureRecurring(){
+  let n=0;const now=new Date(),now_=Date.now();
+  for(let off=0;off<2;off++){
+    const d=new Date(now.getFullYear(),now.getMonth()+off,1),ym=d.getFullYear()+'-'+pad(d.getMonth()+1);
+    if(ym<RECUR_START)continue;
+    const mName=d.toLocaleDateString('en-US',{month:'long'});
+    for(const r of RECUR){
+      const id='rec-'+r.k+'-'+ym;if(S.items[id])continue;
+      const day=r.day==='last'?new Date(d.getFullYear(),d.getMonth()+1,0).getDate():r.day;
+      S.items[id]={id,kind:'task',recur:r.k,area:r.area,title:r.title(mName),due:ym+'-'+pad(day),pri:r.pri,notes:r.notes,done:false,created:now_,updated:now_};n++;
+    }
+  }
+  if(n)changed();
+}
 /* ---------- actions ---------- */
 function toast(msg,undoFn){$('#toastMsg').textContent=msg;undo=undoFn;$('#toastUndo').hidden=!undoFn;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,6000)}
 $('#toastUndo').addEventListener('click',()=>{if(undo)undo();undo=null;$('#toast').hidden=true});
@@ -497,7 +518,7 @@ $('#stPw').addEventListener('click',()=>{$('#st').close();pw=null;askPw(false)})
 $('#stCopy').addEventListener('click',()=>{navigator.clipboard.writeText(JSON.stringify(S,null,1)).then(()=>toast('Backup copied. Paste it into a note or email to yourself.')).catch(()=>toast("Couldn't copy on this browser."))});
 
 window.addEventListener('hashchange',route);
-setInterval(()=>{if(!document.querySelector('dialog[open]')&&document.activeElement.tagName!=='INPUT')render()},5*60000);
+setInterval(()=>{if(syncState==='ok'||syncState==='local')ensureRecurring();if(!document.querySelector('dialog[open]')&&document.activeElement.tagName!=='INPUT')render()},5*60000);
 loadLocal();route();
 if(pw&&pw!=='-')pull();else if(pw!=='-'&&location.protocol!=='file:')fetch('/api/data',{headers:{Authorization:'Bearer '}}).then(r=>{if(r.status===401)askPw(false);else if(r.status===503)setSync('local','Saved on this device (sync not set up)')}).catch(()=>{});
 }
