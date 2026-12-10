@@ -204,7 +204,7 @@ let pw=null,rev=0,syncState='local',pushT=0,pushing=false,dirty=false;
 /* ---------- storage ---------- */
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.items){S=j;rev=j.rev||0}}catch(e){}try{pw=localStorage.getItem(LSP)}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({...S,rev}))}catch(e){}}
-const aName=id=>(S.settings.areas[id]&&S.settings.areas[id].name)||(AREAS.find(a=>a.id===id)||{name:'General'}).name;
+const aName=id=>(S.settings.areas[id]&&S.settings.areas[id].name)||(AREAS.find(a=>a.id===id)||{name:'Personal'}).name;
 const aDesc=id=>{const v=S.settings.areas[id]&&S.settings.areas[id].desc;return v!=null&&v!==''?v:(AREAS.find(a=>a.id===id)||{}).desc||''};
 const aCol=id=>(AREAS.find(a=>a.id===id)||{c:'var(--a0)'}).c;
 const all=()=>Object.values(S.items).filter(i=>!i.deleted);
@@ -294,13 +294,13 @@ function row(t,showArea=true){
 const list=(arr,showArea)=>arr.length?`<ul class="tl">${arr.map(t=>row(t,showArea)).join('')}</ul>`:'';
 function qaHTML(area){
   return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task, e.g. ${esc((AREAS.find(a=>a.id===area)||AREAS[1]).ex)}" aria-label="New task">
-  <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}<option value=""${area===''?' selected':''}>General</option></select>
+  <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}<option value=""${area===''?' selected':''}>Personal</option></select>
   <input type="date" id="qaD" aria-label="Due date"><select id="qaP" aria-label="Priority"><option value="med">Medium</option><option value="high">High</option><option value="low">Low</option></select><button class="btn pri" type="submit">Add</button></form>
   <p class="tip">Type <code>#pgp</code> <code>#redcot</code> <code>#travelex</code> <code>#hitshome</code>, <code>!high</code>, <code>today</code>, <code>tomorrow</code> or a weekday right in the text.</p>`;
 }
 function nav(){
   const o=openT();const n=id=>o.filter(t=>t.area===id).length;
-  const tabs=[['today','Today',''],['week','This week','']].concat(AREAS.map(a=>[a.id,aName(a.id),n(a.id)]),[['notes','Notes',''],['search','Search','']]);
+  const tabs=[['today','Today',''],['week','This week','']].concat(AREAS.map(a=>[a.id,aName(a.id),n(a.id)]),[['taxes','Taxes',''],['notes','Notes',''],['search','Search','']]);
   $('#nav').innerHTML=tabs.map(([id,l,c])=>{const ar=AREAS.find(a=>a.id===id);return`<a href="#${id}" class="${view===id?'on':''}${ar?' area':''}" style="--c:${ar?ar.c:'transparent'}"${view===id?' aria-current="page"':''}>${ar?'<i></i>':''}${esc(l)}${c!==''?`<span class="n">${c}</span>`:''}</a>`}).join('');
 }
 function vToday(){
@@ -312,7 +312,7 @@ function vToday(){
   const days=[...Array(7)].map((_,i)=>ymd(addD(new Date(),i)));
   const cnt=days.map(d=>AREAS.concat([{id:''}]).map(a=>o.filter(x=>x.due===d&&(x.area||'')===a.id).length));
   const mx=Math.max(4,...cnt.map(c=>c.reduce((a,b)=>a+b,0)));
-  const strip=days.map((d,i)=>{const tot=cnt[i].reduce((a,b)=>a+b,0);return`<button class="wd${i===0?' today':''}" data-go="week"><small>${i===0?'Today':fmt(d,{weekday:'short'})}</small><strong>${pd(d).getDate()}</strong><span class="bars">${cnt[i].map((c,k)=>c?`<i style="--c:${k<AREAS.length?AREAS[k].c:'var(--a0)'};flex:0 0 ${c/mx*100}%" title="${c} ${esc(k<AREAS.length?aName(AREAS[k].id):'General')}"></i>`:'').join('')}</span><em>${tot?tot+(tot===1?' task':' tasks'):'Free'}</em></button>`}).join('');
+  const strip=days.map((d,i)=>{const tot=cnt[i].reduce((a,b)=>a+b,0);return`<button class="wd${i===0?' today':''}" data-go="week"><small>${i===0?'Today':fmt(d,{weekday:'short'})}</small><strong>${pd(d).getDate()}</strong><span class="bars">${cnt[i].map((c,k)=>c?`<i style="--c:${k<AREAS.length?AREAS[k].c:'var(--a0)'};flex:0 0 ${c/mx*100}%" title="${c} ${esc(k<AREAS.length?aName(AREAS[k].id):'Personal')}"></i>`:'').join('')}</span><em>${tot?tot+(tot===1?' task':' tasks'):'Free'}</em></button>`}).join('');
   const cards=AREAS.map(a=>{const ao=o.filter(x=>x.area===a.id).sort(sortT),hi=ao.filter(x=>x.pri==='high').length,nx=ao.find(x=>x.due);return`<button class="ac" style="--c:${a.c}" data-go="${a.id}"><span class="h"><span>${esc(aName(a.id))}</span><span>${ao.length} open</span></span><span class="b">${hi?`${hi} high priority. `:''}${nx?`Next: <strong>${esc(nx.title)}</strong>, ${lc(dueTxt(nx.due))}`:ao.length?'Nothing with a date yet.':'All clear.'}</span></button>`}).join('');
   const empty=!all().length?`<div class="welcome"><p><b>Your planner is empty.</b> Add your first task above, or load a few marked examples to see how it works. You can remove them in Settings.</p><button class="btn" data-sample="1">Load examples</button></div>`:'';
   return qaHTML(lastArea)+empty+`<div class="stats"><div class="st${over.length?' warn':''}"><b>${over.length}</b><span>Overdue</span></div><div class="st"><b>${now.length}</b><span>Due today</span></div><div class="st"><b>${restWk}</b><span>Later this week</span></div><div class="st"><b>${doneWk}</b><span>Done in 7 days</span></div></div>
@@ -342,7 +342,7 @@ function vArea(id){
 function noteCard(n){return`<button class="nc" style="--c:${aCol(n.area)}" data-edit="${esc(n.id)}"><b>${esc(n.title)}${n.sample?'<em class="smp">example</em>':''}</b><p>${esc(n.notes)}</p><small>${esc(aName(n.area))}, ${new Date(n.updated).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small></button>`}
 function vNotes(){
   const ns=all().filter(x=>x.kind==='note'&&(noteFilter==='all'||x.area===noteFilter)).sort((a,b)=>b.updated-a.updated);
-  const ch=[['all','All']].concat(AREAS.map(a=>[a.id,aName(a.id)]),[['','General']]);
+  const ch=[['all','All']].concat(AREAS.map(a=>[a.id,aName(a.id)]),[['','Personal']]);
   return`<div class="row"><h2>Notes</h2><button class="btn pri" data-newnote="${noteFilter==='all'?lastArea:noteFilter}">New note</button></div><div class="chips">${ch.map(([k,l])=>`<button class="chip${noteFilter===k?' on':''}" data-nf="${k}">${esc(l)}</button>`).join('')}</div>${ns.length?`<div class="notes">${ns.map(noteCard).join('')}</div>`:'<p class="empty">No notes yet.</p>'}`;
 }
 function vSearch(){
@@ -357,12 +357,53 @@ function render(){
   nav();
   const m=$('#main'),f=document.activeElement&&document.activeElement.id;
   const keepQa=f==='qaT'?$('#qaT').value:null;
-  m.innerHTML=view==='today'?vToday():view==='week'?vWeek():view==='notes'?vNotes():view==='search'?vSearch():vArea(view);
+  m.innerHTML=view==='today'?vToday():view==='week'?vWeek():view==='notes'?vNotes():view==='taxes'?vTaxes():view==='search'?vSearch():vArea(view);
   if(f==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(keepQa!==null&&$('#qaT')){$('#qaT').value=keepQa;$('#qaT').focus()}
 }
-function route(){const h=location.hash.slice(1);view=['today','week','notes','search'].concat(AREAS.map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;render();window.scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);view=['today','week','notes','search','taxes'].concat(AREAS.map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;render();window.scrollTo(0,0);const on=$('#nav .on');if(on)$('#nav').scrollLeft=on.offsetLeft-16}
 
+
+/* ---------- taxes (tax year 2026, filed in 2027) ---------- */
+const TAX=[
+ ['jim','','Follow up with Jim Descano on missing refunds','2026-12-14','high','Your 2025 federal refund (about $1,721) and the 2024 one had not arrived as of your September follow-up. You can also check IRS "Where\'s My Refund".'],
+ ['donna','','Call Donna Blackwell about switching tax preparers','2026-12-16','high','Personalized Bookkeeping & Tax Service, Mount Juliet. 615-773-2736. S corp and partnership returns about $950 to $1,050 each; consultation $150. Bring last filed returns, EIN letters and any depreciation schedules.'],
+ ['ein-r','redcot','Find EIN letter for REDCOT Ventures LLC','2026-12-31','med','A new preparer will ask for it.'],
+ ['ein-t','travelex','Find EIN letter for REDRUN LLC (Travelex Live)','2026-12-31','med','A new preparer will ask for it.'],
+ ['est4','','Q4 2026 estimated tax payment (Form 1040-ES), if you make them','2027-01-15','med',''],
+ ['books-r','redcot','Close 2026 books: P&L and balance sheet for REDCOT','2027-01-31','high','Same as last year: Excel with P&L, balance sheet, and business expenses paid personally.'],
+ ['books-t','travelex','Close 2026 books for REDRUN LLC (Travelex Live)','2027-01-31','high','First year for this LLC. P&L, balance sheet, and each partner\'s contributions and draws.'],
+ ['miles','','Export 2026 mileage report from MileIQ','2027-01-31','med',''],
+ ['w2','pgp','Get 2026 W-2 from Premier Global Production','2027-02-01','med','Employers must send W-2s by Feb 1, 2027. Last year you had two because payroll changed.'],
+ ['1099-r','redcot','Send 1099-NEC to any REDCOT contractors','2027-02-01','med','For contractors paid $2,000 or more in 2026 (the threshold went up from $600). Skip if none.'],
+ ['1099-t','travelex','Send 1099-NEC to any REDRUN contractors','2027-02-01','med','For contractors paid $2,000 or more in 2026. Skip if none.'],
+ ['pay-r','redcot','If REDCOT runs payroll: W-2, Q4 Form 941 and Form 940 due','2027-02-01','med','As an S corp owner you should be paid a salary through payroll. Ask your preparer if this applies.'],
+ ['1120s','redcot','REDCOT S corp return (Form 1120-S) or extension (Form 7004)','2027-03-15','high','Your K-1 from REDCOT goes on your personal return.'],
+ ['1065','travelex','REDRUN partnership return (Form 1065) or extension (Form 7004)','2027-03-15','high','First return for this LLC. K-1s go to each partner. The late penalty is per partner, per month.'],
+ ['ar-r','redcot','Tennessee annual report for REDCOT Ventures LLC','2027-04-01','high','File with the TN Secretary of State (tncab.tnsos.gov). LLC fee is $50 per member, minimum $300.'],
+ ['ar-t','travelex','Tennessee annual report for REDRUN LLC','2027-04-01','high','File with the TN Secretary of State (tncab.tnsos.gov). Minimum $300.'],
+ ['fae-r','redcot','Tennessee franchise & excise tax return for REDCOT','2027-04-15','high','Form FAE 170. Minimum franchise tax $100 (last year\'s state amount).'],
+ ['fae-t','travelex','Tennessee franchise & excise tax return for REDRUN','2027-04-15','high','Form FAE 170. Minimum franchise tax $100.'],
+ ['1040','','Personal return (Form 1040) or extension (Form 4868)','2027-04-15','high','Needs: PGP W-2, K-1s from REDCOT and REDRUN, mileage, business expenses paid personally. Tennessee has no state income tax on wages.'],
+ ['est1','','Q1 2027 estimated tax payment, if you make them','2027-04-15','med',''],
+ ['est2','','Q2 2027 estimated tax payment','2027-06-15','low',''],
+ ['ext-biz','','Extended business returns due (1120-S and 1065), if extended','2027-09-15','med','Q3 2027 estimated payment is due the same day.'],
+ ['ext-1040','','Extended personal return due, if extended','2027-10-15','med',''],
+];
+const taxId=k=>'tax26-'+k;
+const taxDef=id=>TAX.find(t=>taxId(t[0])===id);
+function taxItem(t,i){const[k,area,title,due,pri,notes]=t;return{id:taxId(k),kind:'task',tax:true,area,title,due,pri,notes,done:false,created:1798000000000+i}}
+function ensureTax(id){if(!S.items[id]||S.items[id].deleted){const i=TAX.findIndex(t=>taxId(t[0])===id);if(i>=0)S.items[id]={...taxItem(TAX[i],i),updated:Date.now()}}}
+function addTaxes(){let n=0;TAX.forEach((t,i)=>{const id=taxId(t[0]);if(!S.items[id]){S.items[id]={...taxItem(t,i),updated:Date.now()};n++}});changed();toast(n?n+' tax deadlines added to your tasks':'Already added')}
+function vTaxes(){
+  const list_=TAX.map((t,i)=>{const id=taxId(t[0]);const it=S.items[id];return it&&!it.deleted?it:taxItem(t,i)});
+  const missing=TAX.filter(t=>!S.items[taxId(t[0])]).length,done=list_.filter(x=>x.done).length;
+  const months={};list_.forEach(x=>{const m=x.due.slice(0,7);(months[m]=months[m]||[]).push(x)});
+  const next=list_.filter(x=>!x.done).sort(sortT)[0];
+  return`<div class="ahead" style="--c:var(--ink);"><div><h2>Taxes</h2><p>Tax year 2026, filed in 2027. ${done} of ${list_.length} done.${next?` Next: ${esc(next.title)}, ${lc(dueTxt(next.due))}.`:''}</p></div>${missing?`<button class="btn" data-taxall="1">Add all to my tasks</button>`:''}</div>
+  <p class="tip" style="margin:0 0 16px">Built from your emails: REDCOT Ventures LLC (S corp, Tennessee), REDRUN LLC / Travelex Live (partnership, Tennessee, formed Jan 2026) and your personal return with your PGP W-2. These are standard federal and Tennessee dates. Confirm what applies with your preparer.${missing?' Adding them puts each deadline in Today and This week.':''}</p>
+  ${Object.keys(months).sort().map(m=>`<div class="day"><div class="lb"><b>${pd(m+'-01').toLocaleDateString('en-US',{month:'short'})}</b><span>${m.slice(0,4)}</span></div><div>${list(months[m].sort(sortT))}</div></div>`).join('')}`;
+}
 /* ---------- actions ---------- */
 function toast(msg,undoFn){$('#toastMsg').textContent=msg;undo=undoFn;$('#toastUndo').hidden=!undoFn;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,6000)}
 $('#toastUndo').addEventListener('click',()=>{if(undo)undo();undo=null;$('#toast').hidden=true});
@@ -371,7 +412,7 @@ function openEd(id,kind,area){
   const it=id?S.items[id]:{kind,area:area??lastArea,pri:'med',due:'',title:'',notes:''};
   editing={id,kind:it.kind};
   $('#edH').textContent=(id?'Edit ':'New ')+(it.kind==='note'?'note':'task');
-  $('#f-area').innerHTML=AREAS.map(a=>`<option value="${a.id}">${esc(aName(a.id))}</option>`).join('')+'<option value="">General</option>';
+  $('#f-area').innerHTML=AREAS.map(a=>`<option value="${a.id}">${esc(aName(a.id))}</option>`).join('')+'<option value="">Personal</option>';
   $('#f-title').value=it.title;$('#f-area').value=it.area||'';$('#f-due').value=it.due||'';$('#f-pri').value=it.pri||'med';$('#f-notes').value=it.notes||'';
   $('#f-nl').textContent=it.kind==='note'?'Note':'Details';
   document.querySelectorAll('.tonly').forEach(e=>e.hidden=it.kind==='note');
@@ -386,7 +427,7 @@ $('#edF').addEventListener('submit',e=>{
 });
 $('#f-cancel').addEventListener('click',()=>$('#ed').close());
 $('#f-del').addEventListener('click',()=>{const it=S.items[editing.id],prev={...it};put({...it,deleted:true});$('#ed').close();toast('Deleted "'+prev.title+'"',()=>put({...prev,deleted:false}))});
-function toggle(id){const t=S.items[id];if(!t)return;const prev={...t};put({...t,done:!t.done,doneAt:t.done?null:Date.now()});if(!t.done)toast('Done: '+t.title,()=>put({...prev}))}
+function toggle(id){ensureTax(id);const t=S.items[id];if(!t)return;const prev={...t};put({...t,done:!t.done,doneAt:t.done?null:Date.now()});if(!t.done)toast('Done: '+t.title,()=>put({...prev}))}
 function addSamples(){
   const d=n=>ymd(addD(new Date(),n)),now=Date.now();
   const ex=[['task','pgp','Send weekly update',d(0),'high',''],['task','pgp','Review plan draft',d(3),'med','Check the numbers on page 2'],['task','redcot','Follow up on unpaid invoice',d(-1),'high',''],['task','redcot','Book site visit',d(2),'med',''],['task','redcot','Order supplies','','low',''],['task','travelex','Confirm shift swap',d(1),'med',''],['task','travelex','Finish training module',d(5),'high',''],['note','pgp','Key contacts','','','Who to ask for what, phone numbers, logins hint'],['note','travelex','Shift pattern','','','Mon, Wed, Fri early\nSat late every other week']];
@@ -398,7 +439,8 @@ function removeSamples(){all().filter(x=>x.sample).forEach(x=>{S.items[x.id]={..
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,a');if(!b)return;const ds=b.dataset;
   if(ds.done)toggle(ds.done);
-  else if(ds.edit)openEd(ds.edit);
+  else if(ds.edit){ensureTax(ds.edit);openEd(ds.edit)}
+  else if(ds.taxall)addTaxes();
   else if(ds.go)location.hash=ds.go;
   else if('newnote' in ds)openEd(null,'note',ds.newnote);
   else if('nf' in ds){noteFilter=ds.nf;render()}
