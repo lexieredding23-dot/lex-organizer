@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#e7e4df">
 <title>Lex's organizer</title>
+<meta name="claude:search" content="A personal organizer for juggling several areas of work: tasks with due dates and priorities, notes, and a combined Today and This week view. Add tasks with a quick-entry bar, tick them off, and see the week as a strip of days colored by area. Looks like a ruled desk planner with colored index tabs. Also a to-do list, task manager or weekly planner.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='4' width='26' height='25' rx='4' fill='%23151311'/%3E%3Crect x='6' y='2' width='6' height='7' rx='2' fill='%231f4fd6'/%3E%3Crect x='13' y='2' width='6' height='7' rx='2' fill='%23c8371e'/%3E%3Crect x='20' y='2' width='6' height='7' rx='2' fill='%23b07a00'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +18,7 @@
    COLOUR stone ground, white pages, black ink; cobalt, brick red, saffron for the areas
    TYPE Schibsted Grotesk 700 + Schibsted Grotesk
    LAYOUT tabs across the top, week strip full width, list + area cards side by side; stacked on phone */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#151311);--page:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#eeeae5);--mute:light-dark(#615b54,#a8a199);--rule:light-dark(#e2ded8,#38332e);--soft:light-dark(#f5f3f0,#2a2622);--a1:light-dark(#1f4fd6,#8aa5ff);--a2:light-dark(#c8371e,#ff8d77);--a3:light-dark(#9a6600,#f0b43c);--a0:light-dark(#615b54,#a8a199);--on:light-dark(#fff,#151311)}
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#151311);--page:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#eeeae5);--mute:light-dark(#615b54,#a8a199);--rule:light-dark(#e2ded8,#38332e);--soft:light-dark(#f5f3f0,#2a2622);--a1:light-dark(#1f4fd6,#8aa5ff);--a2:light-dark(#c8371e,#ff8d77);--a3:light-dark(#9a6600,#f0b43c);--a4:light-dark(#6a3fc2,#b89cff);--a0:light-dark(#615b54,#a8a199);--on:light-dark(#fff,#151311)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -180,7 +181,8 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 const AREAS=[
  {id:'pgp',c:'var(--a1)',name:'PGP',desc:'Premier Global Production: tour crew and production',ex:'Send crew list for fall run #pgp fri !high',tpl:['Confirm crew flights and hotels','Send updated crew list','Advance next show','Submit crew invoices']},
  {id:'redcot',c:'var(--a2)',name:'Redcot',desc:'REDCOT Ventures LLC: Sticker Stock Warehouse',ex:'Send Q4 docs to accountant #redcot !high',tpl:['Check Relay account balance','Geneva Capital payment','Send docs to accountant','Restock inventory order']},
- {id:'travelex',c:'var(--a3)',name:'Travelex',desc:'Travelex Live: tour travel booking',ex:'Book flights for festival run #travelex tomorrow',tpl:['Book band and crew flights','Match flights for a crew member','Confirm hotel block','Send quarterly invoice']}];
+ {id:'travelex',c:'var(--a3)',name:'Travelex',desc:'Travelex Live: tour travel booking',ex:'Book flights for festival run #travelex tomorrow',tpl:['Book band and crew flights','Match flights for a crew member','Confirm hotel block','Send quarterly invoice']},
+ {id:'hitshome',c:'var(--a4)',name:'Hits Home',desc:'Jump Global: Hits Home events',ex:'Confirm badge pickup #hitshome mon',alias:['jump','jumpglobal','hits'],tpl:['Confirm attendance','Badge pickup','Review schedule and venues','Follow up with contacts']}];
 const PRI={high:0,med:1,low:2},PRIN={high:'High',med:'Medium',low:'Low'};
 const LS='lexorg.v1',LSP='lexorg.pw';
 const $=s=>document.querySelector(s);
@@ -271,7 +273,7 @@ function parseQuick(text,def){
   let area=def.area,due=def.due,pri=def.pri;const keep=[];
   for(const w of text.trim().split(/\s+/)){
     const l=w.toLowerCase();
-    if(l.startsWith('#')){const k=l.slice(1);const a=AREAS.find(a=>a.id===k||aName(a.id).toLowerCase().replace(/\s+/g,'')===k||a.id.startsWith(k)&&k.length>=3);if(a){area=a.id;continue}}
+    if(l.startsWith('#')){const k=l.slice(1);const a=AREAS.find(a=>a.id===k||(a.alias||[]).includes(k)||aName(a.id).toLowerCase().replace(/\s+/g,'')===k||a.id.startsWith(k)&&k.length>=3);if(a){area=a.id;continue}}
     if(/^!(h|high|1)$/.test(l)){pri='high';continue}
     if(/^!(m|med|medium|2)$/.test(l)){pri='med';continue}
     if(/^!(l|low|3)$/.test(l)){pri='low';continue}
@@ -294,7 +296,7 @@ function qaHTML(area){
   return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task, e.g. ${esc((AREAS.find(a=>a.id===area)||AREAS[1]).ex)}" aria-label="New task">
   <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}<option value=""${area===''?' selected':''}>General</option></select>
   <input type="date" id="qaD" aria-label="Due date"><select id="qaP" aria-label="Priority"><option value="med">Medium</option><option value="high">High</option><option value="low">Low</option></select><button class="btn pri" type="submit">Add</button></form>
-  <p class="tip">Type <code>#pgp</code> <code>#redcot</code> <code>#travelex</code>, <code>!high</code>, <code>today</code>, <code>tomorrow</code> or a weekday right in the text.</p>`;
+  <p class="tip">Type <code>#pgp</code> <code>#redcot</code> <code>#travelex</code> <code>#hitshome</code>, <code>!high</code>, <code>today</code>, <code>tomorrow</code> or a weekday right in the text.</p>`;
 }
 function nav(){
   const o=openT();const n=id=>o.filter(t=>t.area===id).length;
@@ -310,7 +312,7 @@ function vToday(){
   const days=[...Array(7)].map((_,i)=>ymd(addD(new Date(),i)));
   const cnt=days.map(d=>AREAS.concat([{id:''}]).map(a=>o.filter(x=>x.due===d&&(x.area||'')===a.id).length));
   const mx=Math.max(4,...cnt.map(c=>c.reduce((a,b)=>a+b,0)));
-  const strip=days.map((d,i)=>{const tot=cnt[i].reduce((a,b)=>a+b,0);return`<button class="wd${i===0?' today':''}" data-go="week"><small>${i===0?'Today':fmt(d,{weekday:'short'})}</small><strong>${pd(d).getDate()}</strong><span class="bars">${cnt[i].map((c,k)=>c?`<i style="--c:${k<3?AREAS[k].c:'var(--a0)'};flex:0 0 ${c/mx*100}%" title="${c} ${esc(k<3?aName(AREAS[k].id):'General')}"></i>`:'').join('')}</span><em>${tot?tot+(tot===1?' task':' tasks'):'Free'}</em></button>`}).join('');
+  const strip=days.map((d,i)=>{const tot=cnt[i].reduce((a,b)=>a+b,0);return`<button class="wd${i===0?' today':''}" data-go="week"><small>${i===0?'Today':fmt(d,{weekday:'short'})}</small><strong>${pd(d).getDate()}</strong><span class="bars">${cnt[i].map((c,k)=>c?`<i style="--c:${k<AREAS.length?AREAS[k].c:'var(--a0)'};flex:0 0 ${c/mx*100}%" title="${c} ${esc(k<AREAS.length?aName(AREAS[k].id):'General')}"></i>`:'').join('')}</span><em>${tot?tot+(tot===1?' task':' tasks'):'Free'}</em></button>`}).join('');
   const cards=AREAS.map(a=>{const ao=o.filter(x=>x.area===a.id).sort(sortT),hi=ao.filter(x=>x.pri==='high').length,nx=ao.find(x=>x.due);return`<button class="ac" style="--c:${a.c}" data-go="${a.id}"><span class="h"><span>${esc(aName(a.id))}</span><span>${ao.length} open</span></span><span class="b">${hi?`${hi} high priority. `:''}${nx?`Next: <strong>${esc(nx.title)}</strong>, ${lc(dueTxt(nx.due))}`:ao.length?'Nothing with a date yet.':'All clear.'}</span></button>`}).join('');
   const empty=!all().length?`<div class="welcome"><p><b>Your planner is empty.</b> Add your first task above, or load a few marked examples to see how it works. You can remove them in Settings.</p><button class="btn" data-sample="1">Load examples</button></div>`:'';
   return qaHTML(lastArea)+empty+`<div class="stats"><div class="st${over.length?' warn':''}"><b>${over.length}</b><span>Overdue</span></div><div class="st"><b>${now.length}</b><span>Due today</span></div><div class="st"><b>${restWk}</b><span>Later this week</span></div><div class="st"><b>${doneWk}</b><span>Done in 7 days</span></div></div>
