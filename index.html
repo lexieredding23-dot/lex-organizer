@@ -160,12 +160,10 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 
 <dialog id="st"><form id="stF" method="dialog">
   <h2>Settings</h2>
-  <p class="tip" style="margin:0">Rename your areas or add a line about each. The colours stay with their tab.</p>
-  <div id="stAreas" class="two"></div>
-  <h3>Sync</h3>
+  <h3 style="margin-top:0">Sync</h3>
   <p class="tip" id="stSync" style="margin:0"></p>
   <div class="acts" style="justify-content:flex-start"><button class="btn" id="stPw" type="button">Change sync password</button><button class="btn" id="stCopy" type="button">Copy backup</button><button class="btn" id="stSample" type="button">Load examples</button></div>
-  <div class="acts"><button class="btn ghost" id="stCancel" type="button">Cancel</button><button class="btn pri" type="submit">Save</button></div>
+  <div class="acts"><button class="btn pri" id="stCancel" type="button">Done</button></div>
 </form></dialog>
 
 <dialog id="pw"><form id="pwF" method="dialog">
@@ -205,8 +203,8 @@ let pw=null,rev=0,syncState='local',pushT=0,pushing=false,dirty=false;
 /* ---------- storage ---------- */
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.items){S=j;rev=j.rev||0}}catch(e){}try{pw=localStorage.getItem(LSP)}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({...S,rev}))}catch(e){}}
-const aName=id=>(S.settings.areas[id]&&S.settings.areas[id].name)||(AREAS.find(a=>a.id===id)||{name:'Personal'}).name;
-const aDesc=id=>{const v=S.settings.areas[id]&&S.settings.areas[id].desc;return v!=null&&v!==''?v:(AREAS.find(a=>a.id===id)||{}).desc||''};
+const aName=id=>(AREAS.find(a=>a.id===id)||{name:'Personal'}).name;
+const aDesc=id=>(AREAS.find(a=>a.id===id)||{}).desc||'';
 const aCol=id=>(AREAS.find(a=>a.id===id)||{c:'var(--a0)'}).c;
 const all=()=>Object.values(S.items).filter(i=>!i.deleted);
 const tasks=()=>all().filter(i=>i.kind==='task');
@@ -308,6 +306,7 @@ function vToday(){
   const o=openT(),t=TODAY(),wkEnd=ymd(addD(new Date(),6)),wkAgo=Date.now()-7*864e5;
   const over=o.filter(x=>x.due&&x.due<t).sort(sortT),now=o.filter(x=>x.due===t).sort(sortT);
   const hiNo=o.filter(x=>!x.due&&x.pri==='high').sort(sortT);
+  const soon=o.filter(x=>x.due&&x.due>t&&x.due<=wkEnd).sort(sortT);
   const restWk=o.filter(x=>x.due&&x.due>t&&x.due<=wkEnd).length;
   const doneWk=tasks().filter(x=>x.done&&(x.doneAt||0)>wkAgo).length;
   const days=[...Array(7)].map((_,i)=>ymd(addD(new Date(),i)));
@@ -318,7 +317,7 @@ function vToday(){
   const empty=!all().length?`<div class="welcome"><p><b>Your planner is empty.</b> Add your first task above, or load a few marked examples to see how it works. You can remove them in Settings.</p><button class="btn" data-sample="1">Load examples</button></div>`:'';
   return qaHTML(lastArea)+empty+`<div class="stats"><div class="st${over.length?' warn':''}"><b>${over.length}</b><span>Overdue</span></div><div class="st"><b>${now.length}</b><span>Due today</span></div><div class="st"><b>${restWk}</b><span>Later this week</span></div><div class="st"><b>${doneWk}</b><span>Done in 7 days</span></div></div>
   <div class="wk" aria-label="Next seven days">${strip}</div>
-  <div class="split"><section><h2>Today</h2>${over.length?'<h3>Overdue</h3>'+list(over):''}${now.length?'<h3>Due today</h3>'+list(now):''}${hiNo.length?'<h3>High priority, no date</h3>'+list(hiNo):''}${!over.length&&!now.length&&!hiNo.length?'<p class="empty">Nothing due today. Have a look at the week, or pick something from an area.</p>':''}</section><section><h2>Areas</h2><div class="cards">${cards}</div></section></div>`;
+  <div class="split"><section><h2>Today</h2>${over.length?'<h3>Overdue</h3>'+list(over):''}${now.length?'<h3>Due today</h3>'+list(now):''}${!over.length&&!now.length?'<p class="empty">Nothing due today.</p>':''}${hiNo.length?'<h3>High priority, no date</h3>'+list(hiNo):''}${soon.length?'<h3>Coming up this week</h3>'+list(soon):''}</section><section><h2>Areas</h2><div class="cards">${cards}</div></section></div>`;
 }
 function vWeek(){
   const o=openT(),t=TODAY(),end=ymd(addD(new Date(),6));
@@ -336,7 +335,7 @@ function vArea(id){
   const a=AREAS.find(x=>x.id===id),ts=tasks().filter(x=>x.area===id),o=ts.filter(x=>!x.done),dn=ts.filter(x=>x.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const ov=o.filter(x=>x.due&&x.due<TODAY()).length,ns=all().filter(x=>x.kind==='note'&&x.area===id).sort((a,b)=>b.updated-a.updated);
   const grp=['high','med','low'].map(p=>{const g=o.filter(x=>x.pri===p).sort(sortT);return g.length?`<h3>${PRIN[p]} priority</h3>`+list(g,false):''}).join('');
-  return`<div class="ahead" style="--c:${a.c}"><div><h2>${esc(aName(id))}</h2><p>${aDesc(id)?esc(aDesc(id))+'. ':''}${o.length} open${ov?`, ${ov} overdue`:''}, ${dn.length} done</p></div><button class="btn" data-settings="1">Rename</button></div>`+qaHTML(id)+`<div class="chips" style="margin-top:12px" aria-label="Common tasks">${a.tpl.map(t=>`<button class="chip" data-tpl="${esc(t)}" data-tarea="${id}">+ ${esc(t)}</button>`).join('')}</div>`+
+  return`<div class="ahead" style="--c:${a.c}"><div><h2>${esc(aName(id))}</h2><p>${aDesc(id)?esc(aDesc(id))+'. ':''}${o.length} open${ov?`, ${ov} overdue`:''}, ${dn.length} done</p></div></div>`+qaHTML(id)+`<div class="chips" style="margin-top:12px" aria-label="Common tasks">${a.tpl.map(t=>`<button class="chip" data-tpl="${esc(t)}" data-tarea="${id}">+ ${esc(t)}</button>`).join('')}</div>`+
   `<div class="split" style="margin-top:20px"><section><h2>Tasks</h2>${grp||'<p class="empty">No open tasks here. Add one above.</p>'}${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn.slice(0,50),false)}</details>`:''}</section>
   <section><div class="row"><h2>Notes</h2><button class="btn" data-newnote="${id}">New note</button></div>${ns.length?`<div class="cards">${ns.map(noteCard).join('')}</div>`:'<p class="empty">Keep contacts, meeting notes or reference info for this area here.</p>'}</section></div>`;
 }
@@ -505,22 +504,22 @@ document.addEventListener('keydown',e=>{
 });
 
 function openSettings(){
-  $('#stAreas').innerHTML=AREAS.map(a=>`<div style="display:grid;gap:6px;border-left:4px solid ${a.c};padding-left:10px"><label class="fld">Name<input id="s-${a.id}-n" value="${esc(aName(a.id))}"></label><label class="fld">What it is<input id="s-${a.id}-d" value="${esc(aDesc(a.id))}" placeholder="${esc(a.desc)}"></label></div>`).join('');
   $('#stSync').textContent=syncState==='ok'?'Synced to your Vercel storage. Changes from your other devices show up within a minute.':pw==='-'?'This device is not syncing. Your data is saved in this browser only.':'Not syncing yet. Your data is saved in this browser. See the README to turn on sync.';
   $('#stSample').textContent=all().some(x=>x.sample)?'Remove examples':'Load examples';
   $('#st').showModal();
 }
 $('#setBtn').addEventListener('click',openSettings);
 $('#stCancel').addEventListener('click',()=>$('#st').close());
-$('#stF').addEventListener('submit',e=>{e.preventDefault();const areas={};AREAS.forEach(a=>areas[a.id]={name:$('#s-'+a.id+'-n').value.trim()||a.name,desc:$('#s-'+a.id+'-d').value.trim()});S.settings={areas,updated:Date.now()};changed();$('#st').close()});
+$('#stF').addEventListener('submit',e=>{e.preventDefault();$('#st').close()});
 $('#stSample').addEventListener('click',()=>{$('#st').close();all().some(x=>x.sample)?removeSamples():addSamples()});
 $('#stPw').addEventListener('click',()=>{$('#st').close();pw=null;askPw(false)});
 $('#stCopy').addEventListener('click',()=>{navigator.clipboard.writeText(JSON.stringify(S,null,1)).then(()=>toast('Backup copied. Paste it into a note or email to yourself.')).catch(()=>toast("Couldn't copy on this browser."))});
 
 window.addEventListener('hashchange',route);
-setInterval(()=>{if(syncState==='ok'||syncState==='local')ensureRecurring();if(!document.querySelector('dialog[open]')&&document.activeElement.tagName!=='INPUT')render()},5*60000);
-loadLocal();route();
-if(pw&&pw!=='-')pull();else if(pw!=='-'&&location.protocol!=='file:')fetch('/api/data',{headers:{Authorization:'Bearer '}}).then(r=>{if(r.status===401)askPw(false);else if(r.status===503)setSync('local','Saved on this device (sync not set up)')}).catch(()=>{});
+setInterval(()=>{ensureRecurring();if(!document.querySelector('dialog[open]')&&document.activeElement.tagName!=='INPUT')render()},5*60000);
+loadLocal();migrateTax();ensureRecurring();route();
+$('#pw').addEventListener('close',()=>{if(!pw)setSync('local','Saved on this device (sync locked)')});
+if(pw&&pw!=='-')pull();else if(pw!=='-'&&location.protocol!=='file:')fetch('/api/data',{headers:{Authorization:'Bearer '}}).then(r=>{if(r.status===401)askPw(false);else if(r.status===503)setSync('local','Saved on this device (sync not set up)');else if(r.status!==200)setSync('err','Sync error, saved on this device')}).catch(()=>setSync('err','Offline, saved on this device'));
 }
 </script>
 </body>
