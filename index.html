@@ -180,6 +180,10 @@ body.locked header,body.locked main,body.locked footer,body.locked .toast{visibi
   <h2>Settings</h2>
   <h3 style="margin-top:0">Sync</h3>
   <p class="tip" id="stSync" style="margin:0"></p>
+  <h3>Areas</h3>
+  <label class="fld" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:500;min-height:44px"><input type="checkbox" id="stPgp" style="width:22px;height:22px;min-height:0;margin:0"> Show PGP</label>
+  <p class="tip" style="margin:0">Turn PGP off when you keep track of it somewhere else. Its tab, tasks and notes are hidden but kept, and come back when you turn it on.</p>
+  <h3>More</h3>
   <div class="acts" style="justify-content:flex-start"><button class="btn" id="stPw" type="button">Lock and sign out of this device</button><button class="btn" id="stCopy" type="button">Copy backup</button><button class="btn" id="stSample" type="button">Load examples</button></div>
   <div class="acts"><button class="btn pri" id="stCancel" type="button">Done</button></div>
 </form></dialog>
@@ -229,7 +233,9 @@ const aDesc=id=>(AREAS.find(a=>a.id===id)||{}).desc||'';
 const aCol=id=>(AREAS.find(a=>a.id===id)||{c:'var(--a0)'}).c;
 const all=()=>Object.values(S.items).filter(i=>!i.deleted);
 const tasks=()=>all().filter(i=>i.kind==='task');
-const openT=()=>tasks().filter(t=>!t.done);
+const off=id=>!!((S.settings.off||{})[id]);
+const AON=()=>AREAS.filter(a=>!off(a.id));
+const openT=()=>tasks().filter(t=>!t.done&&!off(t.area));
 const sortT=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||PRI[a.pri]-PRI[b.pri]||a.created-b.created;
 
 function put(item){item.updated=Date.now();S.items[item.id]=item;changed()}
@@ -301,7 +307,7 @@ function parseQuick(text,def){
   let area=def.area,due=def.due,pri=def.pri;const keep=[];
   for(const w of text.trim().split(/\s+/)){
     const l=w.toLowerCase();
-    if(l.startsWith('#')){const k=l.slice(1);const a=AREAS.find(a=>a.id===k||(a.alias||[]).includes(k)||aName(a.id).toLowerCase().replace(/\s+/g,'')===k||a.id.startsWith(k)&&k.length>=3);if(a){area=a.id;continue}}
+    if(l.startsWith('#')){const k=l.slice(1);const a=AON().find(a=>a.id===k||(a.alias||[]).includes(k)||aName(a.id).toLowerCase().replace(/\s+/g,'')===k||a.id.startsWith(k)&&k.length>=3);if(a){area=a.id;continue}}
     if(/^!(h|high|1)$/.test(l)){pri='high';continue}
     if(/^!(m|med|medium|2)$/.test(l)){pri='med';continue}
     if(/^!(l|low|3)$/.test(l)){pri='low';continue}
@@ -322,12 +328,13 @@ function row(t,showArea=true){
 const list=(arr,showArea)=>arr.length?`<ul class="tl">${arr.map(t=>row(t,showArea)).join('')}</ul>`:'';
 function qaHTML(area){
   return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task… try tomorrow, fri, !high" aria-label="New task" title="Shortcuts: #redcot #54 !high today tomorrow fri">
-  <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}</select><button class="btn pri" type="submit" aria-label="Add task">Add</button></form>`;
+  <select id="qaA" aria-label="Area">${AON().map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}</select><button class="btn pri" type="submit" aria-label="Add task">Add</button></form>`;
 }
 function nav(){
   const o=openT();const n=id=>o.filter(t=>t.area===id).length;
   const ar=a=>[a.id,aName(a.id),n(a.id)],P=AREAS.find(a=>a.id==='personal');
-  const tabs=[['today','Today',''],['week','This week','']].concat(AREAS.filter(a=>a!==P).map(ar),[['taxes','Taxes',''],ar(P),['notes','Notes',''],['search','Search','']]);
+  const rv=reviewLeft();
+  const tabs=[['today','Today',''],['week','This week',''],['review','Weekly review',rv||'']].concat(AON().filter(a=>a!==P).map(ar),[['taxes','Taxes','']],off('personal')?[]:[ar(P)],[['notes','Notes',''],['search','Search','']]);
   $('#nav').innerHTML=tabs.map(([id,l,c])=>{const ar=AREAS.find(a=>a.id===id);return`<a href="#${id}" class="${view===id?'on':''}${ar?' area':''}" style="--c:${ar?ar.c:'transparent'}"${view===id?' aria-current="page"':''}>${ar?'<i></i>':''}${esc(l)}${c!==''?`<span class="n">${c}</span>`:''}</a>`}).join('');
 }
 function vToday(){
@@ -338,10 +345,11 @@ function vToday(){
   const restWk=o.filter(x=>x.due&&x.due>t&&x.due<=wkEnd).length;
   const doneWk=tasks().filter(x=>x.done&&(x.doneAt||0)>wkAgo).length;
   const days=[...Array(7)].map((_,i)=>ymd(addD(new Date(),i)));
-  const cnt=days.map(d=>AREAS.concat([{id:''}]).map(a=>o.filter(x=>x.due===d&&(x.area||'')===a.id).length));
+  const AS=AON();
+  const cnt=days.map(d=>AS.concat([{id:''}]).map(a=>o.filter(x=>x.due===d&&(x.area||'')===a.id).length));
   const mx=Math.max(4,...cnt.map(c=>c.reduce((a,b)=>a+b,0)));
-  const strip=days.map((d,i)=>{const tot=cnt[i].reduce((a,b)=>a+b,0);return`<button class="wd${i===0?' today':''}" data-go="week"><small>${i===0?'Today':fmt(d,{weekday:'short'})}</small><strong>${pd(d).getDate()}</strong><span class="bars">${cnt[i].map((c,k)=>c?`<i style="--c:${k<AREAS.length?AREAS[k].c:'var(--a0)'};flex:0 0 ${c/mx*100}%" title="${c} ${esc(k<AREAS.length?aName(AREAS[k].id):'Personal')}"></i>`:'').join('')}</span><em>${tot?tot+(tot===1?' task':' tasks'):'Free'}</em></button>`}).join('');
-  const cards=AREAS.map(a=>{const ao=o.filter(x=>x.area===a.id).sort(sortT),hi=ao.filter(x=>x.pri==='high').length,nx=ao.find(x=>x.due);return`<button class="ac" style="--c:${a.c}" data-go="${a.id}"><span class="h"><span>${esc(aName(a.id))}</span><span>${ao.length} open</span></span><span class="b">${hi?`${hi} high priority. `:''}${nx?`Next: <strong>${esc(nx.title)}</strong>, ${lc(dueTxt(nx.due))}`:ao.length?'Nothing with a date yet.':'All clear.'}</span></button>`}).join('');
+  const strip=days.map((d,i)=>{const tot=cnt[i].reduce((a,b)=>a+b,0);return`<button class="wd${i===0?' today':''}" data-go="week"><small>${i===0?'Today':fmt(d,{weekday:'short'})}</small><strong>${pd(d).getDate()}</strong><span class="bars">${cnt[i].map((c,k)=>c?`<i style="--c:${k<AS.length?AS[k].c:'var(--a0)'};flex:0 0 ${c/mx*100}%" title="${c} ${esc(k<AS.length?aName(AS[k].id):'Personal')}"></i>`:'').join('')}</span><em>${tot?tot+(tot===1?' task':' tasks'):'Free'}</em></button>`}).join('');
+  const cards=AS.map(a=>{const ao=o.filter(x=>x.area===a.id).sort(sortT),hi=ao.filter(x=>x.pri==='high').length,nx=ao.find(x=>x.due);return`<button class="ac" style="--c:${a.c}" data-go="${a.id}"><span class="h"><span>${esc(aName(a.id))}</span><span>${ao.length} open</span></span><span class="b">${hi?`${hi} high priority. `:''}${nx?`Next: <strong>${esc(nx.title)}</strong>, ${lc(dueTxt(nx.due))}`:ao.length?'Nothing with a date yet.':'All clear.'}</span></button>`}).join('');
   const empty=!all().length?`<div class="welcome"><p><b>Your planner is empty.</b> Add your first task above, or load a few marked examples to see how it works. You can remove them in Settings.</p><button class="btn" data-sample="1">Load examples</button></div>`:'';
   return empty+`<div class="stats"><div class="st${over.length?' warn':''}"><b>${over.length}</b><span>Overdue</span></div><div class="st"><b>${now.length}</b><span>Due today</span></div><div class="st"><b>${restWk}</b><span>Later this week</span></div><div class="st"><b>${doneWk}</b><span>Done in 7 days</span></div></div>
   <div class="wk" aria-label="Next seven days">${strip}</div>
@@ -369,13 +377,13 @@ function vArea(id){
 }
 function noteCard(n){return`<button class="nc" style="--c:${aCol(n.area)}" data-edit="${esc(n.id)}"><b>${esc(n.title)}${n.sample?'<em class="smp">example</em>':''}</b><p>${esc(n.notes)}</p><small>${esc(aName(n.area))}, ${new Date(n.updated).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small></button>`}
 function vNotes(){
-  const ns=all().filter(x=>x.kind==='note'&&(noteFilter==='all'||x.area===noteFilter)).sort((a,b)=>b.updated-a.updated);
-  const ch=[['all','All']].concat(AREAS.map(a=>[a.id,aName(a.id)]));
+  const ns=all().filter(x=>x.kind==='note'&&!off(x.area)&&(noteFilter==='all'||x.area===noteFilter)).sort((a,b)=>b.updated-a.updated);
+  const ch=[['all','All']].concat(AON().map(a=>[a.id,aName(a.id)]));
   return`<div class="row"><h2>Notes</h2><button class="btn pri" data-newnote="${noteFilter==='all'?lastArea:noteFilter}">New note</button></div><div class="chips">${ch.map(([k,l])=>`<button class="chip${noteFilter===k?' on':''}" data-nf="${k}">${esc(l)}</button>`).join('')}</div>${ns.length?`<div class="notes">${ns.map(noteCard).join('')}</div>`:'<p class="empty">No notes yet.</p>'}`;
 }
 function vSearch(){
   const q=search.trim().toLowerCase();
-  const res=q?all().filter(x=>(x.title+' '+(x.notes||'')+' '+aName(x.area)).toLowerCase().includes(q)):[];
+  const res=q?all().filter(x=>x.kind!=='review'&&(x.title+' '+(x.notes||'')+' '+aName(x.area)).toLowerCase().includes(q)):[];
   const ts=res.filter(x=>x.kind==='task').sort((a,b)=>a.done-b.done||sortT(a,b)),ns=res.filter(x=>x.kind==='note');
   return`<label class="fld">Search tasks and notes<input id="q" type="search" value="${esc(search)}" placeholder="Search…"></label><div id="sr" style="margin-top:14px">${q?(ts.length?'<h3>Tasks</h3>'+list(ts):'')+(ns.length?'<h3>Notes</h3><div class="notes">'+ns.map(noteCard).join('')+'</div>':'')+(!res.length?'<p class="empty">Nothing matches.</p>':''):''}</div>`;
 }
@@ -386,11 +394,11 @@ function render(){
   nav();
   const m=$('#main'),f=document.activeElement&&document.activeElement.id;
   const keepQa=f==='qaT'?$('#qaT').value:null;
-  m.innerHTML=view==='today'?vToday():view==='week'?vWeek():view==='notes'?vNotes():view==='taxes'?vTaxes():view==='search'?vSearch():vArea(view);
+  m.innerHTML=view==='today'?vToday():view==='week'?vWeek():view==='notes'?vNotes():view==='taxes'?vTaxes():view==='search'?vSearch():view==='review'?vReview():vArea(view);
   if(f==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(keepQa!==null&&$('#qaT')){$('#qaT').value=keepQa;$('#qaT').focus()}
 }
-function route(){const h=location.hash.slice(1);view=['today','week','notes','search','taxes'].concat(AREAS.map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;if(!$('#qaT'))$('#qaWrap').innerHTML=qaHTML(lastArea);else if(AREAS.some(a=>a.id===view)&&!$('#qaT').value)$('#qaA').value=view;render();window.scrollTo(0,0);const on=$('#nav .on'),nv=$('#nav');if(on&&(on.offsetLeft<nv.scrollLeft||on.offsetLeft+on.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=on.offsetLeft-16}
+function route(){const h=location.hash.slice(1);view=['today','week','review','notes','search','taxes'].concat(AON().map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;if(off(lastArea))lastArea=(AON()[0]||{}).id;if(!$('#qaT'))$('#qaWrap').innerHTML=qaHTML(lastArea);else if(AREAS.some(a=>a.id===view)&&!$('#qaT').value)$('#qaA').value=view;render();window.scrollTo(0,0);const on=$('#nav .on'),nv=$('#nav');if(on&&(on.offsetLeft<nv.scrollLeft||on.offsetLeft+on.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=on.offsetLeft-16}
 
 
 /* ---------- taxes (tax year 2026, filed in 2027), from Lex's Dec 7 tax to-do list ---------- */
@@ -437,7 +445,39 @@ function ensureRecurring(){
       S.items[id]={id,kind:'task',recur:r.k,area:r.area,title:r.title(mName),due:ymd(r.due(d.getFullYear(),d.getMonth())),pri:r.pri,notes:r.notes,done:false,created:now_,updated:now_};n++;
     }
   }
+  const wk=wkStart(),rid='rec-review-'+wk;
+  if(!S.items[rid]){S.items[rid]={id:rid,kind:'task',recur:'review',area:'personal',title:'Weekly review (30 min)',due:ymd(addD(pd(wk),6)),pri:'med',notes:'Open the Weekly review tab and work through the checklist.',done:false,created:now_,updated:now_};n++}
   if(n)changed();
+}
+/* ---------- weekly review ---------- */
+const wkStart=()=>{const d=new Date();return ymd(addD(d,-((d.getDay()+6)%7)))};
+function reviewSteps(){
+  const o=openT(),t=TODAY(),wk=wkStart(),end=ymd(addD(pd(wk),6)),in30=ymd(addD(new Date(),30));
+  const over=o.filter(x=>x.due&&x.due<t).length;
+  const st=[{k:'inbox',title:'Get everything out of your head',hint:'Add any loose ends with the add bar: texts, emails, things people asked you for.'},
+   {k:'overdue',title:'Clear the overdue list',hint:over?`${over} overdue. Do it, give it a new date, or delete it.`:'Nothing overdue right now.',go:'week'}];
+  AON().forEach(a=>{const n=o.filter(x=>x.area===a.id).length;st.push({k:'area-'+a.id,c:a.c,title:'Look over '+aName(a.id),hint:`${n} open. Add anything missing, and drop what no longer matters.`,go:a.id})});
+  const tx=o.filter(x=>x.tax&&x.due&&x.due<=in30).length;
+  st.push({k:'taxes',title:'Check Taxes for the next 30 days',hint:tx?`${tx} due by ${fmt(in30,{month:'short',day:'numeric'})}.`:'Nothing due in the next 30 days.',go:'taxes'});
+  if(pd(wk).getMonth()!==pd(end).getMonth()||addD(pd(end),1).getDate()===1){const me=new Date(pd(wk).getFullYear(),pd(wk).getMonth()+1,0);st.push({k:'close',title:`Close the books for ${me.toLocaleDateString('en-US',{month:'long'})}`,hint:'Month end is this week. Reconcile each business account and file the receipts.'})}
+  st.push({k:'money',title:'Check bank balances',hint:'Each business and your personal account. Keep business money in its own account.'},
+   {k:'calendar',title:'Check your calendar and tour dates',hint:'Plan around travel days, and move tasks off days you are on the road.'},
+   {k:'top3',title:'Pick your top 3 for next week',hint:'Give each one a date and mark it high priority.',go:'week'});
+  return st;
+}
+const reviewRec=()=>S.items['review-'+wkStart()]||{checks:{}};
+function reviewLeft(){const c=reviewRec().checks||{};return reviewSteps().filter(s=>!c[s.k]).length}
+function toggleRv(k){
+  const wk=wkStart(),id='review-'+wk,r=S.items[id]||{id,kind:'review',week:wk,title:'Weekly review',checks:{},created:Date.now()};
+  const checks={...r.checks,[k]:!r.checks[k]};put({...r,checks});
+  const tid='rec-review-'+wk,t=S.items[tid],left=reviewLeft();
+  if(t&&!left&&!t.done){put({...t,done:true,doneAt:Date.now()});toast('Weekly review done. Nice work.')}
+}
+function vReview(){
+  const st=reviewSteps(),c=reviewRec().checks||{},done=st.filter(s=>c[s.k]).length,wk=wkStart();
+  const rows=st.map(s=>`<li class="t${c[s.k]?' done':''}" style="--c:${s.c||'var(--ink)'}"><button class="ck" data-rv="${s.k}" aria-label="${c[s.k]?'Mark not done':'Mark done'}: ${esc(s.title)}"><span></span></button><${s.go?`button class="tt" data-go="${s.go}"`:'div class="tt" style="cursor:default"'}><span class="nm">${esc(s.title)}${s.go?' <span aria-hidden="true">›</span>':''}</span><span class="meta"><span>${esc(s.hint)}</span></span></${s.go?'button':'div'}></li>`).join('');
+  return`<div class="ahead" style="--c:var(--ink)"><div><h2>Weekly review</h2><p>Week of ${fmt(wk,{month:'short',day:'numeric'})}. ${done} of ${st.length} done. About 30 minutes, once a week.</p></div></div>
+  <p class="tip" style="margin:0 0 12px">Go top to bottom. Tap a step's name to jump to that tab. The checklist starts fresh every Monday, and a reminder shows up on Sunday.</p><ul class="tl">${rows}</ul>`;
 }
 /* ---------- actions ---------- */
 function toast(msg,undoFn){$('#toastMsg').textContent=msg;undo=undoFn;$('#toastUndo').hidden=!undoFn;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,6000)}
@@ -447,7 +487,7 @@ function openEd(id,kind,area){
   const it=id?S.items[id]:{kind,area:area??lastArea,pri:'med',due:'',title:'',notes:''};
   editing={id,kind:it.kind};
   $('#edH').textContent=(id?'Edit ':'New ')+(it.kind==='note'?'note':'task');
-  $('#f-area').innerHTML=AREAS.map(a=>`<option value="${a.id}">${esc(aName(a.id))}</option>`).join('')+'<option value="taxes">Taxes (general)</option>';
+  $('#f-area').innerHTML=AREAS.filter(a=>!off(a.id)||a.id===it.area).map(a=>`<option value="${a.id}">${esc(aName(a.id))}</option>`).join('')+'<option value="taxes">Taxes (general)</option>';
   $('#f-title').value=it.title;$('#f-area').value=it.area||'';$('#f-due').value=it.due||'';$('#f-pri').value=it.pri||'med';$('#f-notes').value=it.notes||'';
   $('#f-nl').textContent=it.kind==='note'?'Note':'Details';
   document.querySelectorAll('.tonly').forEach(e=>e.hidden=it.kind==='note');
@@ -474,6 +514,7 @@ function removeSamples(){all().filter(x=>x.sample).forEach(x=>{S.items[x.id]={..
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,a');if(!b)return;const ds=b.dataset;
   if(ds.done)toggle(ds.done);
+  else if(ds.rv)toggleRv(ds.rv);
   else if(ds.edit){ensureTax(ds.edit);openEd(ds.edit)}
   else if(ds.go)location.hash=ds.go;
   else if('newnote' in ds)openEd(null,'note',ds.newnote);
@@ -501,8 +542,10 @@ document.addEventListener('keydown',e=>{
 function openSettings(){
   $('#stSync').textContent=syncState==='ok'?'Synced and password protected. Changes from your other devices show up within a minute.':'Offline right now. Changes are saved on this device and will sync when you are back online.';
   $('#stSample').textContent=all().some(x=>x.sample)?'Remove examples':'Load examples';
+  $('#stPgp').checked=!off('pgp');
   $('#st').showModal();
 }
+$('#stPgp').addEventListener('change',e=>{const now=Date.now();S.settings={...S.settings,off:{...(S.settings.off||{}),pgp:!e.target.checked},updated:now};changed();$('#qaWrap').innerHTML=qaHTML(off(lastArea)?(AON()[0]||{}).id:lastArea);route();toast(e.target.checked?'PGP is back.':'PGP is hidden. Turn it back on in Settings.')});
 $('#setBtn').addEventListener('click',openSettings);
 $('#stCancel').addEventListener('click',()=>$('#st').close());
 $('#stF').addEventListener('submit',e=>{e.preventDefault();$('#st').close()});
