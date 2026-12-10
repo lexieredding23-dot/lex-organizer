@@ -1,6 +1,6 @@
 # Lex's organizer
 
-A personal planner for PGP, Redcot, Travelex and Hits Home / Jump Global: tasks with due dates and priorities, notes per area, and a combined Today and This week view.
+A personal planner for PGP, Redcot, Travelex, Hits Home / Jump Global and 54 Transport: tasks with due dates and priorities, notes per area, and a combined Today and This week view.
 
 - `index.html` is the whole app (no build step).
 - `api/data.js` is a Vercel function that saves everything to Upstash Redis, behind a password.
@@ -17,6 +17,6 @@ Without the storage and password set up, the app still works and saves in the br
 
 ## Using it
 
-- Quick add understands `#pgp`, `#redcot`, `#travelex`, `#hitshome` (or `#jump`), `!high`, `!low`, `today`, `tomorrow` and weekdays (`Call bank fri #redcot`).
+- Quick add understands `#pgp`, `#redcot`, `#travelex`, `#hitshome` (or `#jump`), `#54`, `!high`, `!low`, `today`, `tomorrow` and weekdays (`Call bank fri #redcot`).
 - Press `n` to add a task and `/` to search.
 - Settings lets you rename areas, add a line about each, copy a backup, and load or remove example tasks.

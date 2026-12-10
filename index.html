@@ -18,7 +18,7 @@
    COLOUR stone ground, white pages, black ink; cobalt, brick red, saffron for the areas
    TYPE Schibsted Grotesk 700 + Schibsted Grotesk
    LAYOUT tabs across the top, week strip full width, list + area cards side by side; stacked on phone */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#151311);--page:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#eeeae5);--mute:light-dark(#615b54,#a8a199);--rule:light-dark(#e2ded8,#38332e);--soft:light-dark(#f5f3f0,#2a2622);--a1:light-dark(#1f4fd6,#8aa5ff);--a2:light-dark(#c8371e,#ff8d77);--a3:light-dark(#9a6600,#f0b43c);--a4:light-dark(#6a3fc2,#b89cff);--a0:light-dark(#615b54,#a8a199);--on:light-dark(#fff,#151311)}
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#151311);--page:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#eeeae5);--mute:light-dark(#615b54,#a8a199);--rule:light-dark(#e2ded8,#38332e);--soft:light-dark(#f5f3f0,#2a2622);--a1:light-dark(#1f4fd6,#8aa5ff);--a2:light-dark(#c8371e,#ff8d77);--a3:light-dark(#9a6600,#f0b43c);--a4:light-dark(#6a3fc2,#b89cff);--a5:light-dark(#0b7480,#5fd0d8);--a0:light-dark(#615b54,#a8a199);--on:light-dark(#fff,#151311)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -39,7 +39,7 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:
 .btn.danger{color:var(--a2)}
 :focus-visible{outline:3px solid var(--a1);outline-offset:2px}
 nav{display:flex;gap:4px;margin-top:22px;overflow-x:auto;scrollbar-width:none}
-nav a{flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px 12px 0 0;text-decoration:none;color:var(--ink);font-weight:600;background:color-mix(in srgb,var(--page) 45%,var(--bg))}
+nav a{flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;border-radius:12px 12px 0 0;text-decoration:none;color:var(--ink);font-weight:600;background:color-mix(in srgb,var(--page) 45%,var(--bg))}
 nav a i{width:10px;height:10px;border-radius:3px;background:var(--c)}
 nav a.on{background:var(--page)}
 nav a.on.area{background:var(--c);color:var(--on)}
@@ -182,7 +182,8 @@ const AREAS=[
  {id:'pgp',c:'var(--a1)',name:'PGP',desc:'Premier Global Production: tour crew and production',ex:'Send crew list for fall run #pgp fri !high',tpl:['Confirm crew flights and hotels','Send updated crew list','Advance next show','Submit crew invoices']},
  {id:'redcot',c:'var(--a2)',name:'Redcot',desc:'REDCOT Ventures LLC: Sticker Stock Warehouse',ex:'Send Q4 docs to accountant #redcot !high',tpl:['Check Relay account balance','Geneva Capital payment','Send docs to accountant','Restock inventory order']},
  {id:'travelex',c:'var(--a3)',name:'Travelex',desc:'Travelex Live: tour travel booking',ex:'Book flights for festival run #travelex tomorrow',tpl:['Book band and crew flights','Match flights for a crew member','Confirm hotel block','Send quarterly invoice']},
- {id:'hitshome',c:'var(--a4)',name:'Hits Home',desc:'Jump Global: Hits Home events',ex:'Confirm badge pickup #hitshome mon',alias:['jump','jumpglobal','hits'],tpl:['Confirm attendance','Badge pickup','Review schedule and venues','Follow up with contacts']}];
+ {id:'hitshome',c:'var(--a4)',name:'Hits Home',desc:'Jump Global: Hits Home events',ex:'Confirm badge pickup #hitshome mon',alias:['jump','jumpglobal','hits'],tpl:['Confirm attendance','Badge pickup','Review schedule and venues','Follow up with contacts']},
+ {id:'54transport',c:'var(--a5)',name:'54 Transport',desc:'Bookkeeping help: invoices, coding and bills in QuickBooks',ex:'Send December invoices #54 fri',alias:['54','transport','54t'],tpl:['Create and send invoices','Code transactions in QuickBooks','Enter bills in QuickBooks','Follow up on unpaid invoices']}];
 const PRI={high:0,med:1,low:2},PRIN={high:'High',med:'Medium',low:'Low'};
 const LS='lexorg.v1',LSP='lexorg.pw';
 const $=s=>document.querySelector(s);
@@ -296,7 +297,7 @@ function qaHTML(area){
   return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task, e.g. ${esc((AREAS.find(a=>a.id===area)||AREAS[1]).ex)}" aria-label="New task">
   <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}<option value=""${area===''?' selected':''}>Personal</option></select>
   <input type="date" id="qaD" aria-label="Due date"><select id="qaP" aria-label="Priority"><option value="med">Medium</option><option value="high">High</option><option value="low">Low</option></select><button class="btn pri" type="submit">Add</button></form>
-  <p class="tip">Type <code>#pgp</code> <code>#redcot</code> <code>#travelex</code> <code>#hitshome</code>, <code>!high</code>, <code>today</code>, <code>tomorrow</code> or a weekday right in the text.</p>`;
+  <p class="tip">Type <code>#pgp</code> <code>#redcot</code> <code>#travelex</code> <code>#hitshome</code> <code>#54</code>, <code>!high</code>, <code>today</code>, <code>tomorrow</code> or a weekday right in the text.</p>`;
 }
 function nav(){
   const o=openT();const n=id=>o.filter(t=>t.area===id).length;
@@ -361,7 +362,7 @@ function render(){
   if(f==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(keepQa!==null&&$('#qaT')){$('#qaT').value=keepQa;$('#qaT').focus()}
 }
-function route(){const h=location.hash.slice(1);view=['today','week','notes','search','taxes'].concat(AREAS.map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;render();window.scrollTo(0,0);const on=$('#nav .on');if(on)$('#nav').scrollLeft=on.offsetLeft-16}
+function route(){const h=location.hash.slice(1);view=['today','week','notes','search','taxes'].concat(AREAS.map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;render();window.scrollTo(0,0);const on=$('#nav .on'),nv=$('#nav');if(on&&(on.offsetLeft<nv.scrollLeft||on.offsetLeft+on.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=on.offsetLeft-16}
 
 
 /* ---------- taxes (tax year 2026, filed in 2027) ---------- */
