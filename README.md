@@ -1,0 +1,22 @@
+# Lex's organizer
+
+A personal planner for PGP, Redcot and Travelex: tasks with due dates and priorities, notes per area, and a combined Today and This week view.
+
+- `index.html` is the whole app (no build step).
+- `api/data.js` is a Vercel function that saves everything to Upstash Redis, behind a password.
+
+Without the storage and password set up, the app still works and saves in the browser on that device.
+
+## One-time setup on Vercel
+
+1. In Vercel, click **Add New → Project**, pick this GitHub repo, and click **Deploy**. Leave every setting as it is.
+2. Open the new project, go to **Storage → Create Database → Upstash (Redis)**, choose the free plan, and connect it to this project. Vercel adds the storage keys for you.
+3. Go to **Settings → Environment Variables** and add `APP_PASSWORD` with a long password only you know.
+4. Go to **Deployments**, open the menu on the latest one, and click **Redeploy** so it picks up the new settings.
+5. Open the site and type your password once on each device.
+
+## Using it
+
+- Quick add understands `#pgp`, `#redcot`, `#travelex`, `!high`, `!low`, `today`, `tomorrow` and weekdays (`Call bank fri #redcot`).
+- Press `n` to add a task and `/` to search.
+- Settings lets you rename areas, add a line about each, copy a backup, and load or remove example tasks.

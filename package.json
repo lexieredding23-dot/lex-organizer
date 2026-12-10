@@ -1,0 +1,6 @@
+{
+  "name": "lex-organizer",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}
