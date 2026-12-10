@@ -25,14 +25,14 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",sys
 button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
 header{padding:28px 0 0}
-.hd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px 24px}
+.hd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 24px}
 #qaWrap .tip{margin:6px 0 0}
 header.wrap{padding-top:24px}
-#qaWrap .qa{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;max-width:640px;margin-left:auto}
-#qaWrap .qa input[type=text]{grid-column:1/-1}
-#qaWrap .qa input[type=date]{width:100%}
-#qaWrap .tip{max-width:640px;margin-left:auto}
-@media(max-width:1000px){#qaWrap .qa,#qaWrap .tip{max-width:none;margin-left:0}}
+#qaWrap .qa{grid-template-columns:minmax(0,1fr) auto auto;gap:6px;max-width:520px;margin-left:auto}
+#qaWrap .qa input,#qaWrap .qa select{min-height:40px;font-size:16px;padding:0 10px}
+#qaWrap .qa select{max-width:9em}
+#qaWrap .qa .btn{min-height:40px;padding:0 14px}
+@media(max-width:1000px){#qaWrap .qa{max-width:none;margin-left:0}}
 .qa input[type=date]{width:10.5em}
 @media(max-width:1000px){.hd{grid-template-columns:minmax(0,1fr) auto}#qaWrap{grid-column:1/-1;grid-row:2}}
 h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
@@ -143,7 +143,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 .lockbox{width:min(400px,100%);background:var(--page);border-radius:16px;padding:28px;display:grid;gap:14px}
 body.locked header,body.locked main,body.locked footer,body.locked .toast{visibility:hidden}
 @media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){#qaWrap .qa{grid-template-columns:1fr 1fr}#qaWrap .qa .btn{grid-column:1/-1}}
+@media(max-width:600px){#qaWrap .qa select{max-width:7.5em}}
 @media(max-width:600px){.wk{gap:3px}.wd{padding:8px 4px 6px;min-height:150px}.wd em{display:none}.bars{min-height:70px}.day{grid-template-columns:5.5em minmax(0,1fr)}.day .lb b{font-size:19px}main{border-radius:0 0 14px 14px}}
 @media(prefers-reduced-motion:no-preference){.bars i{transition:flex-basis .3s}.t{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
 </style>
@@ -317,10 +317,8 @@ function row(t,showArea=true){
 }
 const list=(arr,showArea)=>arr.length?`<ul class="tl">${arr.map(t=>row(t,showArea)).join('')}</ul>`:'';
 function qaHTML(area){
-  return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task…" aria-label="New task">
-  <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}<option value=""${area===''?' selected':''}>Personal</option></select>
-  <input type="date" id="qaD" aria-label="Due date"><select id="qaP" aria-label="Priority"><option value="med">Medium</option><option value="high">High</option><option value="low">Low</option></select><button class="btn pri" type="submit">Add</button></form>
-  <p class="tip">Shortcuts: <code>#redcot</code> <code>#54</code> <code>!high</code> <code>tomorrow</code> <code>fri</code></p>`;
+  return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task… try tomorrow, fri, !high" aria-label="New task" title="Shortcuts: #redcot #54 !high today tomorrow fri">
+  <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}<option value=""${area===''?' selected':''}>Personal</option></select><button class="btn pri" type="submit" aria-label="Add task">Add</button></form>`;
 }
 function nav(){
   const o=openT();const n=id=>o.filter(t=>t.area===id).length;
@@ -480,7 +478,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
   if(e.target.id!=='qa')return;e.preventDefault();
-  const p=parseQuick($('#qaT').value,{area:$('#qaA').value,due:$('#qaD').value,pri:$('#qaP').value});
+  const p=parseQuick($('#qaT').value,{area:$('#qaA').value,due:'',pri:'med'});
   if(!p.title)return;
   lastArea=p.area||lastArea;
   put({id:uid(),kind:'task',title:p.title,area:p.area,due:p.due,pri:p.pri,notes:'',done:false,created:Date.now()});
