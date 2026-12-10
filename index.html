@@ -404,20 +404,22 @@ function vTaxes(){
 
 /* ---------- monthly recurring tasks ---------- */
 const RECUR=[
- {k:'yoke-bill',area:'54transport',day:1,pri:'high',title:m=>`Enter and pay Yoke's ${m} storage bill`,notes:'Yoke bills on the 1st for that month\'s storage.'},
- {k:'storage-inv',area:'54transport',day:'last',pri:'high',title:m=>`Send ${m} storage invoice`,notes:'Invoice goes out on the last day of the month for that month\'s storage.'},
+ {k:'yoke-enter',area:'54transport',due:(y,m)=>new Date(y,m,1),pri:'high',title:n=>`Enter Yoke's ${n} storage bill in QuickBooks`,notes:'Yoke bills on the 1st for that month\'s storage.'},
+ {k:'yoke-pay',area:'54transport',due:(y,m)=>new Date(y,m,31),pri:'high',title:n=>`Pay Yoke's ${n} storage bill`,notes:'Due 30 days after the bill date (the 1st).'},
+ {k:'storage-inv',area:'54transport',due:(y,m)=>new Date(y,m+1,0),pri:'high',title:n=>`Send ${n} storage invoice`,notes:'Invoice goes out on the last day of the month for that month\'s storage.'},
 ];
 const RECUR_START='2026-12';
 function ensureRecurring(){
   let n=0;const now=new Date(),now_=Date.now();
+  for(const id in S.items){const it=S.items[id];if(id.startsWith('rec-yoke-bill-')&&!it.done&&!it.deleted){S.items[id]={...it,deleted:true,updated:now_};n++}}
   for(let off=0;off<2;off++){
     const d=new Date(now.getFullYear(),now.getMonth()+off,1),ym=d.getFullYear()+'-'+pad(d.getMonth()+1);
     if(ym<RECUR_START)continue;
-    const mName=d.toLocaleDateString('en-US',{month:'long'});
+    const mName=d.toLocaleDateString('en-US',{month:'long'}),old=S.items['rec-yoke-bill-'+ym],oldDone=old&&old.done&&!old.deleted;
     for(const r of RECUR){
       const id='rec-'+r.k+'-'+ym;if(S.items[id])continue;
-      const day=r.day==='last'?new Date(d.getFullYear(),d.getMonth()+1,0).getDate():r.day;
-      S.items[id]={id,kind:'task',recur:r.k,area:r.area,title:r.title(mName),due:ym+'-'+pad(day),pri:r.pri,notes:r.notes,done:false,created:now_,updated:now_};n++;
+      if(oldDone&&r.k.startsWith('yoke'))continue;
+      S.items[id]={id,kind:'task',recur:r.k,area:r.area,title:r.title(mName),due:ymd(r.due(d.getFullYear(),d.getMonth())),pri:r.pri,notes:r.notes,done:false,created:now_,updated:now_};n++;
     }
   }
   if(n)changed();
