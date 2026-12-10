@@ -177,7 +177,10 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 
 <script>
 {
-const AREAS=[{id:'pgp',c:'var(--a1)',name:'PGP'},{id:'redcot',c:'var(--a2)',name:'Redcot'},{id:'travelex',c:'var(--a3)',name:'Travelex'}];
+const AREAS=[
+ {id:'pgp',c:'var(--a1)',name:'PGP',desc:'Premier Global Production: tour crew and production',ex:'Send crew list for fall run #pgp fri !high',tpl:['Confirm crew flights and hotels','Send updated crew list','Advance next show','Submit crew invoices']},
+ {id:'redcot',c:'var(--a2)',name:'Redcot',desc:'REDCOT Ventures LLC: Sticker Stock Warehouse',ex:'Send Q4 docs to accountant #redcot !high',tpl:['Check Relay account balance','Geneva Capital payment','Send docs to accountant','Restock inventory order']},
+ {id:'travelex',c:'var(--a3)',name:'Travelex',desc:'Travelex Live: tour travel booking',ex:'Book flights for festival run #travelex tomorrow',tpl:['Book band and crew flights','Match flights for a crew member','Confirm hotel block','Send quarterly invoice']}];
 const PRI={high:0,med:1,low:2},PRIN={high:'High',med:'Medium',low:'Low'};
 const LS='lexorg.v1',LSP='lexorg.pw';
 const $=s=>document.querySelector(s);
@@ -200,7 +203,7 @@ let pw=null,rev=0,syncState='local',pushT=0,pushing=false,dirty=false;
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.items){S=j;rev=j.rev||0}}catch(e){}try{pw=localStorage.getItem(LSP)}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({...S,rev}))}catch(e){}}
 const aName=id=>(S.settings.areas[id]&&S.settings.areas[id].name)||(AREAS.find(a=>a.id===id)||{name:'General'}).name;
-const aDesc=id=>(S.settings.areas[id]&&S.settings.areas[id].desc)||'';
+const aDesc=id=>{const v=S.settings.areas[id]&&S.settings.areas[id].desc;return v!=null&&v!==''?v:(AREAS.find(a=>a.id===id)||{}).desc||''};
 const aCol=id=>(AREAS.find(a=>a.id===id)||{c:'var(--a0)'}).c;
 const all=()=>Object.values(S.items).filter(i=>!i.deleted);
 const tasks=()=>all().filter(i=>i.kind==='task');
@@ -288,7 +291,7 @@ function row(t,showArea=true){
 }
 const list=(arr,showArea)=>arr.length?`<ul class="tl">${arr.map(t=>row(t,showArea)).join('')}</ul>`:'';
 function qaHTML(area){
-  return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task, e.g. Call supplier #redcot tomorrow !high" aria-label="New task">
+  return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task, e.g. ${esc((AREAS.find(a=>a.id===area)||AREAS[1]).ex)}" aria-label="New task">
   <select id="qaA" aria-label="Area">${AREAS.map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}<option value=""${area===''?' selected':''}>General</option></select>
   <input type="date" id="qaD" aria-label="Due date"><select id="qaP" aria-label="Priority"><option value="med">Medium</option><option value="high">High</option><option value="low">Low</option></select><button class="btn pri" type="submit">Add</button></form>
   <p class="tip">Type <code>#pgp</code> <code>#redcot</code> <code>#travelex</code>, <code>!high</code>, <code>today</code>, <code>tomorrow</code> or a weekday right in the text.</p>`;
@@ -330,7 +333,7 @@ function vArea(id){
   const a=AREAS.find(x=>x.id===id),ts=tasks().filter(x=>x.area===id),o=ts.filter(x=>!x.done),dn=ts.filter(x=>x.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const ov=o.filter(x=>x.due&&x.due<TODAY()).length,ns=all().filter(x=>x.kind==='note'&&x.area===id).sort((a,b)=>b.updated-a.updated);
   const grp=['high','med','low'].map(p=>{const g=o.filter(x=>x.pri===p).sort(sortT);return g.length?`<h3>${PRIN[p]} priority</h3>`+list(g,false):''}).join('');
-  return`<div class="ahead" style="--c:${a.c}"><div><h2>${esc(aName(id))}</h2><p>${aDesc(id)?esc(aDesc(id))+'. ':''}${o.length} open${ov?`, ${ov} overdue`:''}, ${dn.length} done</p></div><button class="btn" data-settings="1">Rename</button></div>`+qaHTML(id)+
+  return`<div class="ahead" style="--c:${a.c}"><div><h2>${esc(aName(id))}</h2><p>${aDesc(id)?esc(aDesc(id))+'. ':''}${o.length} open${ov?`, ${ov} overdue`:''}, ${dn.length} done</p></div><button class="btn" data-settings="1">Rename</button></div>`+qaHTML(id)+`<div class="chips" style="margin-top:12px" aria-label="Common tasks">${a.tpl.map(t=>`<button class="chip" data-tpl="${esc(t)}" data-tarea="${id}">+ ${esc(t)}</button>`).join('')}</div>`+
   `<div class="split" style="margin-top:20px"><section><h2>Tasks</h2>${grp||'<p class="empty">No open tasks here. Add one above.</p>'}${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn.slice(0,50),false)}</details>`:''}</section>
   <section><div class="row"><h2>Notes</h2><button class="btn" data-newnote="${id}">New note</button></div>${ns.length?`<div class="cards">${ns.map(noteCard).join('')}</div>`:'<p class="empty">Keep contacts, meeting notes or reference info for this area here.</p>'}</section></div>`;
 }
@@ -399,6 +402,7 @@ document.addEventListener('click',e=>{
   else if('nf' in ds){noteFilter=ds.nf;render()}
   else if(ds.sample)addSamples();
   else if(ds.settings)openSettings();
+  else if(ds.tpl){const q=$('#qaT');if(q){q.value=ds.tpl+' ';q.focus()}}
 });
 document.addEventListener('submit',e=>{
   if(e.target.id!=='qa')return;e.preventDefault();
@@ -417,7 +421,7 @@ document.addEventListener('keydown',e=>{
 });
 
 function openSettings(){
-  $('#stAreas').innerHTML=AREAS.map(a=>`<div style="display:grid;gap:6px;border-left:4px solid ${a.c};padding-left:10px"><label class="fld">Name<input id="s-${a.id}-n" value="${esc(aName(a.id))}"></label><label class="fld">What it is<input id="s-${a.id}-d" value="${esc(aDesc(a.id))}" placeholder="e.g. day job"></label></div>`).join('');
+  $('#stAreas').innerHTML=AREAS.map(a=>`<div style="display:grid;gap:6px;border-left:4px solid ${a.c};padding-left:10px"><label class="fld">Name<input id="s-${a.id}-n" value="${esc(aName(a.id))}"></label><label class="fld">What it is<input id="s-${a.id}-d" value="${esc(aDesc(a.id))}" placeholder="${esc(a.desc)}"></label></div>`).join('');
   $('#stSync').textContent=syncState==='ok'?'Synced to your Vercel storage. Changes from your other devices show up within a minute.':pw==='-'?'This device is not syncing. Your data is saved in this browser only.':'Not syncing yet. Your data is saved in this browser. See the README to turn on sync.';
   $('#stSample').textContent=all().some(x=>x.sample)?'Remove examples':'Load examples';
   $('#st').showModal();
