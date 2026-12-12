@@ -151,6 +151,20 @@ footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 #lock[hidden]{display:none}
 .lockbox{width:min(400px,100%);background:var(--page);border-radius:16px;padding:28px;display:grid;gap:14px}
 body.locked header,body.locked main,body.locked footer,body.locked .toast{visibility:hidden}
+.sup{margin-top:18px;border:2px solid var(--a2);border-radius:12px;padding:14px 16px}
+.sup.calm{border:1px solid var(--rule)}
+.sup .row h2{margin:0}
+.sup .row .btn{white-space:nowrap;flex:none}
+.sup ul{list-style:none;margin:8px 0 0;padding:0}
+.sup li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid var(--rule)}
+.sup li:first-child{border-top:0}
+.sup li .nm{flex:1 1 14em}
+.sup li .nm small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.sup .lvl{font-variant-numeric:tabular-nums;font-weight:600;color:var(--a2);white-space:nowrap}
+.sup .bar{flex:0 0 100%;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.sup .bar i{display:block;height:100%;background:var(--a2);border-radius:3px}
+.sup .ok-list{font-size:14px;color:var(--mute);margin:10px 0 0}
+.sup .btn{min-height:40px}
 @media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){#qaWrap .qa select{max-width:7.5em}}
 @media(max-width:600px){.wk{gap:3px}.wd{padding:8px 4px 6px;min-height:150px}.wd em{display:none}.bars{min-height:70px}.day{grid-template-columns:5.5em minmax(0,1fr)}.day .lb b{font-size:19px}main{border-radius:0 0 14px 14px}}
@@ -268,7 +282,7 @@ async function pull(){
     merge(j.data);rev=j.rev||0;if(j.seed)SEED=j.seed;saveLocal();migrateTax();ensureRecurring();migrateAreas();render();
     const after=JSON.stringify(S.items)+JSON.stringify(S.settings);
     const remoteSame=j.data&&JSON.stringify(j.data.items)===JSON.stringify(S.items)&&JSON.stringify(j.data.settings)===JSON.stringify(S.settings);
-    setSync('ok','Synced');
+    setSync('ok','Synced');loadSupplies();
     if(!remoteSame||dirty)schedulePush(10);
     return before!==after||true;
   }catch(e){setSync('err','Offline, saved on this device');return false}
@@ -293,7 +307,7 @@ async function push(){
 function lock(msg){document.body.classList.add('locked');$('#lock').hidden=false;$('#main').innerHTML='';const e=$('#pwErr');e.hidden=!msg;e.textContent=msg||'';$('#pwIn').value='';setTimeout(()=>$('#pwIn').focus(),0)}
 function unlock(){document.body.classList.remove('locked');$('#lock').hidden=true;route()}
 function askPw(bad){pw=null;try{localStorage.removeItem(LSP)}catch(x){}lock(bad?"That password didn't work. Try again.":'')}
-function forget(){pw=null;S={items:{},settings:{areas:{},updated:0}};rev=0;try{localStorage.removeItem(LSP);localStorage.removeItem(LS)}catch(x){}lock('')}
+function forget(){pw=null;SUP=null;try{localStorage.removeItem('org-supplies')}catch(x){}S={items:{},settings:{areas:{},updated:0}};rev=0;try{localStorage.removeItem(LSP);localStorage.removeItem(LS)}catch(x){}lock('')}
 $('#pwF').addEventListener('submit',async e=>{e.preventDefault();const tryPw=$('#pwIn').value;const btn=$('#pwF button');btn.disabled=true;btn.textContent='Checking…';
   pw=tryPw;let ok=false,msg='';
   try{const{status}=await api('GET');if(status===200)ok=true;else if(status===401)msg="That password didn't work. Try again.";else if(status===503)msg='The password isn\'t set up on Vercel yet (APP_PASSWORD and the Upstash database).';else msg='Something went wrong. Try again in a moment.'}catch(x){msg="Can't reach the server. Check your connection."}
@@ -352,7 +366,7 @@ function vToday(){
   const cnt=days.map(d=>AS.concat([{id:''}]).map(a=>o.filter(x=>x.due===d&&(x.area||'')===a.id).length));
   const mx=Math.max(4,...cnt.map(c=>c.reduce((a,b)=>a+b,0)));
   const strip=days.map((d,i)=>{const tot=cnt[i].reduce((a,b)=>a+b,0);return`<button class="wd${i===0?' today':''}" data-go="week"><small>${i===0?'Today':fmt(d,{weekday:'short'})}</small><strong>${pd(d).getDate()}</strong><span class="bars">${cnt[i].map((c,k)=>c?`<i style="--c:${k<AS.length?AS[k].c:'var(--a0)'};flex:0 0 ${c/mx*100}%" title="${c} ${esc(k<AS.length?aName(AS[k].id):'Personal')}"></i>`:'').join('')}</span><em>${tot?tot+(tot===1?' task':' tasks'):'Free'}</em></button>`}).join('');
-  const cards=AS.map(a=>{const ao=o.filter(x=>x.area===a.id).sort(sortT),hi=ao.filter(x=>x.pri==='high').length,nx=ao.find(x=>x.due);return`<button class="ac" style="--c:${a.c}" data-go="${a.id}"><span class="h"><span>${esc(aName(a.id))}</span><span>${ao.length} open</span></span><span class="b">${hi?`${hi} high priority. `:''}${nx?`Next: <strong>${esc(nx.title)}</strong>, ${lc(dueTxt(nx.due))}`:ao.length?'Nothing with a date yet.':'All clear.'}</span></button>`}).join('');
+  const cards=AS.map(a=>{const ao=o.filter(x=>x.area===a.id).sort(sortT),hi=ao.filter(x=>x.pri==='high').length,nx=ao.find(x=>x.due);return`<button class="ac" style="--c:${a.c}" data-go="${a.id}"><span class="h"><span>${esc(aName(a.id))}</span><span>${ao.length} open</span></span><span class="b">${a.id==='redcot'&&supLow().length?`<strong>${supLow().length} ${supLow().length===1?'supply':'supplies'} to reorder.</strong> `:''}${hi?`${hi} high priority. `:''}${nx?`Next: <strong>${esc(nx.title)}</strong>, ${lc(dueTxt(nx.due))}`:ao.length?'Nothing with a date yet.':'All clear.'}</span></button>`}).join('');
   const empty=!all().length?`<div class="welcome"><p><b>Your planner is empty.</b> Add your first task above, or load a few marked examples to see how it works. You can remove them in Settings.</p><button class="btn" data-sample="1">Load examples</button></div>`:'';
   return empty+`<div class="stats"><div class="st${over.length?' warn':''}"><b>${over.length}</b><span>Overdue</span></div><div class="st"><b>${now.length}</b><span>Due today</span></div><div class="st"><b>${restWk}</b><span>Later this week</span></div><div class="st"><b>${doneWk}</b><span>Done in 7 days</span></div></div>
   <div class="wk" aria-label="Next seven days">${strip}</div>
@@ -375,7 +389,7 @@ function vArea(id){
   const ov=o.filter(x=>x.due&&x.due<TODAY()).length,ns=all().filter(x=>x.kind==='note'&&x.area===id).sort((a,b)=>b.updated-a.updated);
   const grp=['high','med','low'].map(p=>{const g=o.filter(x=>x.pri===p).sort(sortT);return g.length?`<h3>${PRIN[p]} priority</h3>`+list(g,false):''}).join('');
   return`<div class="ahead" style="--c:${a.c}"><div><h2>${esc(aName(id))}</h2><p>${aDesc(id)?esc(aDesc(id))+'. ':''}${o.length} open${ov?`, ${ov} overdue`:''}, ${dn.length} done</p></div></div>`+`<div class="chips" style="margin-top:12px" aria-label="Common tasks">${a.tpl.map(t=>`<button class="chip" data-tpl="${esc(t)}" data-tarea="${id}">+ ${esc(t)}</button>`).join('')}</div>`+
-  `<div class="split" style="margin-top:20px"><section><h2>Tasks</h2>${grp||'<p class="empty">No open tasks here. Add one above.</p>'}${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn.slice(0,50),false)}</details>`:''}</section>
+  (id==='redcot'?supPanel():'')+`<div class="split" style="margin-top:20px"><section><h2>Tasks</h2>${grp||'<p class="empty">No open tasks here. Add one above.</p>'}${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn.slice(0,50),false)}</details>`:''}</section>
   <section><div class="row"><h2>Notes</h2><button class="btn" data-newnote="${id}">New note</button></div>${ns.length?`<div class="cards">${ns.map(noteCard).join('')}</div>`:'<p class="empty">Keep contacts, meeting notes or reference info for this area here.</p>'}</section></div>`;
 }
 function noteCard(n){return`<button class="nc" style="--c:${aCol(n.area)}" data-edit="${esc(n.id)}"><b>${esc(n.title)}${n.sample?'<em class="smp">example</em>':''}</b><p>${esc(n.notes)}</p><small>${esc(aName(n.area))}, ${new Date(n.updated).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small></button>`}
@@ -406,6 +420,30 @@ function route(){const h=location.hash.slice(1);view=['today','week','review','n
 
 /* ---------- taxes (tax year 2026, filed in 2027), from Lex's Dec 7 tax to-do list ---------- */
 let SEED=null;
+/* ---------- Redcot supplies, from the Supplies & Reorders tab of the Sticker Stock sheet ---------- */
+let SUP=(()=>{try{return JSON.parse(localStorage.getItem('org-supplies')||'null')}catch(e){return null}})();
+async function loadSupplies(){
+  if(!pw||location.protocol==='file:')return;
+  try{const r=await fetch('/api/supplies',{headers:{Authorization:'Bearer '+pw}});if(r.status!==200)return;SUP=await r.json();try{localStorage.setItem('org-supplies',JSON.stringify(SUP))}catch(e){}render()}catch(e){}
+}
+const supLow=()=>SUP&&SUP.items?SUP.items.filter(x=>x.status==='low'):[];
+const supId=n=>'reorder-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const qty=(n,u)=>n==null?'?':(Math.round(n*10)/10)+(u?' '+u:'');
+function supPanel(){
+  if(!SUP||!SUP.items)return'';
+  const low=supLow(),ok=SUP.items.filter(x=>x.status==='ok'),unset=SUP.items.filter(x=>x.status==='unset');
+  const src=SUP.source==='live'?'Live from your Sticker Stock sheet':`From your Sticker Stock sheet as of ${fmt(SUP.asOf,{month:'short',day:'numeric'})}`;
+  const li=x=>{const t=S.items[supId(x.item)],has=t&&!t.deleted&&!t.done;const pct=x.reorderAt?Math.min(100,x.onHand/(x.reorderAt*2)*100):0;
+    return`<li><span class="nm">${esc(x.item)}<small>${[x.supplier,x.cost!=null?'$'+x.cost.toFixed(2):''].filter(Boolean).map(esc).join(', ')}</small></span><span class="lvl">${esc(qty(x.onHand,x.unit))} left, reorder at ${esc(qty(x.reorderAt,x.unit))}</span>${has?`<button class="btn ghost" data-edit="${esc(supId(x.item))}">Order task added</button>`:`<button class="btn" data-reorder="${esc(x.item)}">Add order task</button>`}<span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span></li>`};
+  return`<section class="sup${low.length?'':' calm'}" aria-label="Supplies to reorder"><div class="row"><h2>${low.length?`Reorder ${low.length===1?'1 supply':low.length+' supplies'}`:'Supplies: all stocked'}</h2><a class="btn ghost" href="${esc(SUP.sheet)}" target="_blank" rel="noopener">Open sheet</a></div>
+  ${low.length?`<ul>${low.map(li).join('')}</ul>`:''}
+  <p class="ok-list">${ok.length?'Stocked: '+ok.map(x=>`${esc(x.item)} (${esc(qty(x.onHand,x.unit))})`).join(', ')+'. ':''}${unset.length?'No count yet: '+unset.map(x=>esc(x.item)).join(', ')+'. ':''}${esc(src)}. Update "On hand" in the sheet after you use or buy supplies.</p></section>`;
+}
+function addReorder(name){
+  const x=(SUP&&SUP.items||[]).find(i=>i.item===name);if(!x)return;const id=supId(x.item),prev=S.items[id];
+  put({...(prev||{}),id,kind:'task',area:'redcot',title:`Order ${x.item}${x.supplier?' from '+x.supplier:''}`,due:TODAY(),pri:'high',notes:`${qty(x.onHand,x.unit)} left, reorder point ${qty(x.reorderAt,x.unit)}.${x.cost!=null?' Last price $'+x.cost.toFixed(2)+' with tax.':''} When it arrives, update On hand in the Sticker Stock sheet.`,done:false,deleted:false,created:prev&&prev.created||Date.now()});
+  toast('Added "Order '+x.item+'" to Redcot for today');
+}
 const taxId=k=>'tax26b-'+k;
 function taxItem(t,i){const[k,area,title,due,pri,notes]=t;return{id:taxId(k),kind:'task',tax:true,area:area||'taxes',title,due,pri,notes,done:false,created:1798000000000+i}}
 function ensureTax(id){}
@@ -524,6 +562,7 @@ document.addEventListener('click',e=>{
   else if('nf' in ds){noteFilter=ds.nf;render()}
   else if(ds.sample)addSamples();
   else if(ds.settings)openSettings();
+  else if(ds.reorder)addReorder(ds.reorder);
   else if(ds.tpl){const q=$('#qaT');if(q){q.value=ds.tpl+' ';q.focus()}}
 });
 document.addEventListener('submit',e=>{

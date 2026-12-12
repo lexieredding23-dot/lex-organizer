@@ -20,3 +20,12 @@ The whole app is locked until the password is entered. Private starter data (the
 - Quick add understands `#pgp`, `#redcot`, `#travelex`, `#hitshome` (or `#jump`), `#54`, `!high`, `!low`, `today`, `tomorrow` and weekdays (`Call bank fri #redcot`).
 - Press `n` to add a task and `/` to search.
 - Settings lets you rename areas, add a line about each, copy a backup, and load or remove example tasks.
+
+## Redcot supplies to reorder
+
+The Redcot tab shows supplies that are at or below their reorder point, from the **Supplies & Reorders** tab of the Sticker Stock Warehouse Tracker sheet ("On hand" and "Reorder at" columns). "Add order task" puts an "Order ..." task in Redcot for today.
+
+Out of the box it uses a snapshot of that tab (`api/_supplies.js`). To make it follow the sheet live:
+
+1. In the sheet, click **File → Share → Publish to web**, pick the **Supplies & Reorders** tab and **Comma-separated values (.csv)**, and click **Publish**. Only that tab is published, at a hard-to-guess link.
+2. Copy the link. In Vercel, add it under **Settings → Environment Variables** as `SUPPLIES_CSV_URL`, then redeploy.
