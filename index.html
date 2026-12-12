@@ -146,6 +146,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px))
 dialog::backdrop{background:rgb(20 18 16/.45)}
 dialog form{padding:22px;display:grid;gap:12px}
 .fld{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+.fld[hidden],.tip[hidden]{display:none}
 .fld textarea{padding:10px 12px;min-height:140px;resize:vertical;line-height:1.5}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}
@@ -185,7 +186,9 @@ body.locked header,body.locked main,body.locked footer,body.locked .toast{visibi
     <label class="fld">Area<select id="f-area"></select></label>
     <label class="fld tonly">Due date<input id="f-due" type="date"></label>
     <label class="fld tonly">Priority<select id="f-pri"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></label>
+    <label class="fld tonly" id="f-whoL">Assign to<select id="f-who"><option value="">Nobody</option><option value="Tony">Tony</option><option value="Josue">Josué</option><option value="Lexie">Lexie</option></select></label>
   </div>
+  <p class="tip" id="f-whoTip" style="margin:0">Redcot to-dos assigned to Tony, Josué or Lexie show up in the SSW Desk's To-dos tab. Ticking one done there ticks it here too.</p>
   <label class="fld"><span id="f-nl">Details</span><textarea id="f-notes"></textarea></label>
   <div class="acts"><button class="btn danger" id="f-del" type="button">Delete</button><span class="sp"></span><button class="btn ghost" id="f-cancel" type="button">Cancel</button><button class="btn pri" type="submit">Save</button></div>
 </form></dialog>
@@ -328,12 +331,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pw)pull()
 setInterval(()=>{if(!document.hidden&&pw&&!pushing)pull()},60000);
 
 /* ---------- quick add parsing ---------- */
+const WHO={tony:'Tony',anthony:'Tony',josue:'Josue',lexie:'Lexie',lex:'Lexie'},WHON={Tony:'Tony',Josue:'Josué',Lexie:'Lexie'};
+const deskOn=t=>t.area==='redcot'&&!!WHON[t.assignee];
 const WD={sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};
 function parseQuick(text,def){
-  let area=def.area,due=def.due,pri=def.pri;const keep=[];
+  let area=def.area,due=def.due,pri=def.pri,who='';const keep=[];
   for(const w of text.trim().split(/\s+/)){
     const l=w.toLowerCase();
     if(l.startsWith('#')){const k=l.slice(1);const a=AON().find(a=>a.id===k||(a.alias||[]).includes(k)||aName(a.id).toLowerCase().replace(/\s+/g,'')===k||a.id.startsWith(k)&&k.length>=3);if(a){area=a.id;continue}}
+    if(l.startsWith('@')){const p=WHO[l.slice(1).normalize('NFD').replace(/[\u0300-\u036f]/g,'')];if(p){who=p;continue}}
     if(/^!(h|high|1)$/.test(l)){pri='high';continue}
     if(/^!(m|med|medium|2)$/.test(l)){pri='med';continue}
     if(/^!(l|low|3)$/.test(l)){pri='low';continue}
@@ -342,18 +348,19 @@ function parseQuick(text,def){
     if(l in WD&&keep.length){const n=(WD[l]-new Date().getDay()+7)%7;due=ymd(addD(new Date(),n));continue}
     keep.push(w);
   }
-  return{title:keep.join(' '),area,due,pri};
+  if(who)area='redcot';
+  return{title:keep.join(' '),area,due,pri,who};
 }
 
 /* ---------- rendering ---------- */
 function dueTxt(s){const d=diff(s);if(d<0)return'Overdue, '+fmt(s,{month:'short',day:'numeric'});if(d===0)return'Today';if(d===1)return'Tomorrow';if(d<7)return fmt(s,{weekday:'long'});return fmt(s,{month:'short',day:'numeric'})}
 function row(t,showArea=true){
   const id=esc(t.id);
-  return`<li class="t${t.done?' done':''}" style="--c:${aCol(t.area)}"><button class="ck" data-done="${id}" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"><span></span></button><button class="tt" data-edit="${id}"><span class="nm">${esc(t.title)}${t.sample?'<em class="smp">example</em>':''}</span><span class="meta">${showArea?`<b>${esc(aName(t.area))}</b>`:''}${t.due?`<span class="${!t.done&&diff(t.due)<0?'od':''}">${dueTxt(t.due)}</span>`:''}${t.pri==='high'&&!t.done?'<span class="hi">High priority</span>':''}${t.notes?`<span class="sn">${esc(t.notes.split('\n')[0])}</span>`:''}</span></button></li>`;
+  return`<li class="t${t.done?' done':''}" style="--c:${aCol(t.area)}"><button class="ck" data-done="${id}" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"><span></span></button><button class="tt" data-edit="${id}"><span class="nm">${esc(t.title)}${t.sample?'<em class="smp">example</em>':''}</span><span class="meta">${showArea?`<b>${esc(aName(t.area))}</b>`:''}${t.due?`<span class="${!t.done&&diff(t.due)<0?'od':''}">${dueTxt(t.due)}</span>`:''}${deskOn(t)?`<span class="hi">${t.done&&t.doneBy?'Done by '+esc(WHON[t.doneBy]||t.doneBy):'For '+esc(WHON[t.assignee])}</span>`:''}${t.pri==='high'&&!t.done?'<span class="hi">High priority</span>':''}${t.notes?`<span class="sn">${esc(t.notes.split('\n')[0])}</span>`:''}</span></button></li>`;
 }
 const list=(arr,showArea)=>arr.length?`<ul class="tl">${arr.map(t=>row(t,showArea)).join('')}</ul>`:'';
 function qaHTML(area){
-  return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task… try tomorrow, fri, !high" aria-label="New task" title="Shortcuts: #redcot #54 !high today tomorrow fri">
+  return`<form class="qa" id="qa" autocomplete="off"><input type="text" id="qaT" placeholder="Add a task… try tomorrow, fri, !high" aria-label="New task" title="Shortcuts: #redcot #54 !high today tomorrow fri @tony @josue">
   <select id="qaA" aria-label="Area">${AON().map(a=>`<option value="${a.id}"${a.id===area?' selected':''}>${esc(aName(a.id))}</option>`).join('')}</select><button class="btn pri" type="submit" aria-label="Add task">Add</button></form>`;
 }
 function nav(){
@@ -575,21 +582,23 @@ function openEd(id,kind,area){
   editing={id,kind:it.kind};
   $('#edH').textContent=(id?'Edit ':'New ')+(it.kind==='note'?'note':'task');
   $('#f-area').innerHTML=AREAS.filter(a=>!off(a.id)||a.id===it.area).map(a=>`<option value="${a.id}">${esc(aName(a.id))}</option>`).join('')+'<option value="taxes">Taxes (general)</option>';
-  $('#f-title').value=it.title;$('#f-area').value=it.area||'';$('#f-due').value=it.due||'';$('#f-pri').value=it.pri||'med';$('#f-notes').value=it.notes||'';
+  $('#f-title').value=it.title;$('#f-area').value=it.area||'';$('#f-due').value=it.due||'';$('#f-pri').value=it.pri||'med';$('#f-notes').value=it.notes||'';$('#f-who').value=WHON[it.assignee]?it.assignee:'';
   $('#f-nl').textContent=it.kind==='note'?'Note':'Details';
-  document.querySelectorAll('.tonly').forEach(e=>e.hidden=it.kind==='note');
+  document.querySelectorAll('.tonly').forEach(e=>e.hidden=it.kind==='note');whoVis();
   $('#f-del').hidden=!id;$('#ed').showModal();$('#f-title').focus();
 }
 $('#edF').addEventListener('submit',e=>{
   e.preventDefault();const title=$('#f-title').value.trim();if(!title)return;
   const base=editing.id?{...S.items[editing.id]}:{id:uid(),kind:editing.kind,created:Date.now(),done:false};
   Object.assign(base,{title,area:$('#f-area').value,notes:$('#f-notes').value});
-  if(base.kind==='task')Object.assign(base,{due:$('#f-due').value,pri:$('#f-pri').value});
+  if(base.kind==='task')Object.assign(base,{due:$('#f-due').value,pri:$('#f-pri').value,assignee:base.area==='redcot'?$('#f-who').value:''});
   put(base);$('#ed').close();
 });
 $('#f-cancel').addEventListener('click',()=>$('#ed').close());
+function whoVis(){const on=editing&&editing.kind==='task'&&$('#f-area').value==='redcot';$('#f-whoL').hidden=!on;$('#f-whoTip').hidden=!on}
+$('#f-area').addEventListener('change',whoVis);
 $('#f-del').addEventListener('click',()=>{const it=S.items[editing.id],prev={...it};put({...it,deleted:true});$('#ed').close();toast('Deleted "'+prev.title+'"',()=>put({...prev,deleted:false}))});
-function toggle(id){ensureTax(id);const t=S.items[id];if(!t)return;const prev={...t};put({...t,done:!t.done,doneAt:t.done?null:Date.now()});if(!t.done)toast('Done: '+t.title,()=>put({...prev}))}
+function toggle(id){ensureTax(id);const t=S.items[id];if(!t)return;const prev={...t};put({...t,done:!t.done,doneAt:t.done?null:Date.now(),doneBy:null});if(!t.done)toast('Done: '+t.title,()=>put({...prev}))}
 function addSamples(){
   const d=n=>ymd(addD(new Date(),n)),now=Date.now();
   const ex=[['task','pgp','Send weekly update',d(0),'high',''],['task','pgp','Review plan draft',d(3),'med','Check the numbers on page 2'],['task','redcot','Follow up on unpaid invoice',d(-1),'high',''],['task','redcot','Book site visit',d(2),'med',''],['task','redcot','Order supplies','','low',''],['task','travelex','Confirm shift swap',d(1),'med',''],['task','travelex','Finish training module',d(5),'high',''],['note','pgp','Key contacts','','','Who to ask for what, phone numbers, logins hint'],['note','travelex','Shift pattern','','','Mon, Wed, Fri early\nSat late every other week']];
@@ -618,9 +627,9 @@ document.addEventListener('submit',e=>{
   const p=parseQuick($('#qaT').value,{area:$('#qaA').value,due:'',pri:'med'});
   if(!p.title)return;
   lastArea=p.area||lastArea;
-  put({id:uid(),kind:'task',title:p.title,area:p.area,due:p.due,pri:p.pri,notes:'',done:false,created:Date.now()});
+  put({id:uid(),kind:'task',title:p.title,area:p.area,due:p.due,pri:p.pri,notes:'',assignee:p.who,done:false,created:Date.now()});
   $('#qaT').value='';$('#qaT').focus();
-  toast('Added to '+aName(p.area)+(p.due?', '+lc(dueTxt(p.due)):''));
+  toast('Added to '+aName(p.area)+(p.who?' for '+WHON[p.who]:'')+(p.due?', '+lc(dueTxt(p.due)):''));
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){search=e.target.value;render()}});
 document.addEventListener('keydown',e=>{
