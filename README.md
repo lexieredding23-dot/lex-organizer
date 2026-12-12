@@ -37,3 +37,21 @@ QuickBooks adds automatic late fees around the 6th of each month. If a customer'
 1. In Vercel, add an environment variable `INTAKE_TOKEN` set to a long random value (different from `APP_PASSWORD`), then redeploy.
 2. The helper sends `POST /api/payments` with `Authorization: Bearer <INTAKE_TOKEN>` and a body like `{"payments":[{"id":"<email id>","payer":"Customer LLC","amount":104.75,"date":"2026-10-27","source":"relay","account":"SSW Income"}]}`. `source` is one of `relay`, `billcom`, `portal`, `qbpay`, `check`, `other`.
 3. The same `id` sent twice is ignored, and a payment you delete in the app stays deleted.
+
+## Redcot to-dos in the SSW Desk
+
+Any Redcot task assigned to Tony, Josué or Lexie shows up in the SSW Desk's To-dos tab. Ticking it done in the Desk ticks it done here too (within a minute), and the task shows who did it. Nothing outside the Redcot tab goes to the Desk.
+
+- Assign a task with **Assign to** in the task's edit box (it only shows for Redcot tasks), or type `@tony`, `@josue` or `@lexie` in the add bar. That also puts the task on the Redcot tab.
+
+### One-time setup
+
+1. Tony sends you the Desk key privately.
+2. In Vercel, go to **Settings → Environment Variables**, add `SSW_DESK_KEY` with that key, and redeploy.
+
+### The two links the Desk calls
+
+Both need `Authorization: Bearer <SSW_DESK_KEY>`.
+
+- `GET /api/ssw/todos` lists assigned Redcot to-dos, open ones plus ones done in the last 30 days: `[{"id","title","notes","person":"Tony"|"Josue"|"Lexie","due","done","updated_at"}]`.
+- `POST /api/ssw/todos/<id>` with `{"done": true, "by": "Tony"}` marks one done; `"done": false` undoes it. It can only change the done state.
