@@ -2,6 +2,7 @@
 // Protected by the APP_PASSWORD environment variable.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { SEED } from "./_seed.js";
+import { INBOX_KEY } from "./payments.js";
 
 const KEY = "organizer:data";
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -36,7 +37,15 @@ export default async function handler(req, res) {
     const raw = await redis(["GET", KEY]);
     const current = raw ? JSON.parse(raw) : { rev: 0, data: null };
 
-    if (req.method === "GET") return res.status(200).json({ ...current, seed: SEED });
+    if (req.method === "GET") {
+      // New payments dropped in by /api/payments. The app adds any it hasn't seen yet.
+      let inbox = [];
+      try {
+        const flat = (await redis(["HGETALL", INBOX_KEY])) || [];
+        for (let i = 1; i < flat.length; i += 2) inbox.push(JSON.parse(flat[i]));
+      } catch (e) {}
+      return res.status(200).json({ ...current, seed: SEED, inbox });
+    }
 
     if (req.method === "PUT") {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};

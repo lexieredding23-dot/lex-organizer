@@ -20,3 +20,20 @@ The whole app is locked until the password is entered. Private starter data (the
 - Quick add understands `#pgp`, `#redcot`, `#travelex`, `#hitshome` (or `#jump`), `#54`, `!high`, `!low`, `today`, `tomorrow` and weekdays (`Call bank fri #redcot`).
 - Press `n` to add a task and `/` to search.
 - Settings lets you rename areas, add a line about each, copy a backup, and load or remove example tasks.
+
+## Payments to check before late fees
+
+QuickBooks adds automatic late fees around the 6th of each month. If a customer's payment landed in the bank but was never applied to its invoice, they get charged a fee they don't owe. The **Payments** tab is the guard against that.
+
+- Every new customer payment goes on the Payments tab until you tick it off. Tick it only once QuickBooks shows it applied to the right invoice(s).
+- While anything is waiting, Today shows a banner with the count and the next late-fee date, and the weekly review has a step for it.
+- On the 2nd of every month (from January 2027) a high-priority Redcot task reminds you to check QuickBooks before fees post, with the steps in its notes.
+- Use **Log a payment** for anything that comes in, or let it fill itself (below).
+
+### Automatic intake (optional)
+
+`api/payments.js` accepts new payments from an automated helper, such as a daily task that reads the bank's "ACH Received" emails. It can only add payments; it can't read or change anything else.
+
+1. In Vercel, add an environment variable `INTAKE_TOKEN` set to a long random value (different from `APP_PASSWORD`), then redeploy.
+2. The helper sends `POST /api/payments` with `Authorization: Bearer <INTAKE_TOKEN>` and a body like `{"payments":[{"id":"<email id>","payer":"Customer LLC","amount":104.75,"date":"2026-10-27","source":"relay","account":"SSW Income"}]}`. `source` is one of `relay`, `billcom`, `portal`, `qbpay`, `check`, `other`.
+3. The same `id` sent twice is ignored, and a payment you delete in the app stays deleted.

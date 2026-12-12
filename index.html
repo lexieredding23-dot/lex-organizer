@@ -75,6 +75,14 @@ main{background:var(--page);border-radius:0 14px 14px 14px;padding:clamp(18px,3v
 .st b{display:block;font-size:clamp(26px,4vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
 .st span{font-size:14px;color:var(--mute)}
 .st.warn b{color:var(--a2)}
+.pbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;width:100%;margin:18px 0 0;padding:14px 18px;border-radius:12px;border:2px solid var(--a2);background:color-mix(in srgb,var(--a2) 8%,var(--page));text-align:left;cursor:pointer}
+.pbar.calm{border-color:var(--rule);background:var(--soft)}
+.pbar b{display:block}
+.pbar small{display:block;font-size:14px;color:var(--mute)}
+.pbar em{font-style:normal;font-weight:700;white-space:nowrap}
+.amt{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.steps{margin:0 0 18px;padding-left:1.3em;font-size:15px}
+.steps li{margin:4px 0}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:28px}
 .wd{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:12px;padding:10px 8px 8px;background:none;text-align:left;cursor:pointer;min-height:190px}
 .wd:hover{border-color:var(--ink)}
@@ -182,6 +190,21 @@ body.locked header,body.locked main,body.locked footer,body.locked .toast{visibi
   <div class="acts"><button class="btn danger" id="f-del" type="button">Delete</button><span class="sp"></span><button class="btn ghost" id="f-cancel" type="button">Cancel</button><button class="btn pri" type="submit">Save</button></div>
 </form></dialog>
 
+<dialog id="pd"><form id="pdF" method="dialog">
+  <h2 id="pdH">Log a payment</h2>
+  <p class="tip" style="margin:0">Log any customer payment that lands in Relay, Bill.com or a customer's AP portal. Tick it off once QuickBooks shows it applied to the right invoice.</p>
+  <label class="fld">Who paid<input id="p-payer" required autocomplete="off" placeholder="Customer name"></label>
+  <div class="two">
+    <label class="fld">Amount<input id="p-amt" type="number" step="0.01" min="0.01" inputmode="decimal" required></label>
+    <label class="fld">Date received<input id="p-date" type="date" required></label>
+    <label class="fld">Where it landed<select id="p-src"></select></label>
+  </div>
+  <label class="fld">Invoice numbers it covers<input id="p-inv" autocomplete="off" placeholder="e.g. 039, 040, 041"></label>
+  <label class="fld"><span>Notes</span><textarea id="p-notes" style="min-height:90px"></textarea></label>
+  <label class="pgpsw" style="color:var(--ink)"><input type="checkbox" id="p-done"> Checked: QuickBooks shows it applied to the right invoice</label>
+  <div class="acts"><button class="btn danger" id="p-del" type="button">Delete</button><span class="sp"></span><button class="btn ghost" id="p-cancel" type="button">Cancel</button><button class="btn pri" type="submit">Save</button></div>
+</form></dialog>
+
 <dialog id="st"><form id="stF" method="dialog">
   <h2>Settings</h2>
   <h3 style="margin-top:0">Sync</h3>
@@ -265,7 +288,7 @@ async function pull(){
     if(status===503)throw 0;
     if(status!==200)throw 0;
     const before=JSON.stringify(S.items)+JSON.stringify(S.settings);
-    merge(j.data);rev=j.rev||0;if(j.seed)SEED=j.seed;saveLocal();migrateTax();ensureRecurring();migrateAreas();render();
+    merge(j.data);rev=j.rev||0;if(j.seed)SEED=j.seed;mergeInbox(j.inbox);saveLocal();migrateTax();ensureRecurring();migrateAreas();render();
     const after=JSON.stringify(S.items)+JSON.stringify(S.settings);
     const remoteSame=j.data&&JSON.stringify(j.data.items)===JSON.stringify(S.items)&&JSON.stringify(j.data.settings)===JSON.stringify(S.settings);
     setSync('ok','Synced');
@@ -337,7 +360,8 @@ function nav(){
   const o=openT();const n=id=>o.filter(t=>t.area===id).length;
   const ar=a=>[a.id,aName(a.id),n(a.id)],P=AREAS.find(a=>a.id==='personal');
   const rv=reviewLeft();
-  const tabs=[['today','Today',''],['week','This week',''],['review','Weekly review',rv||'']].concat(AON().filter(a=>a!==P).map(ar),[['taxes','Taxes','']],off('personal')?[]:[ar(P)],[['notes','Notes',''],['search','Search','']]);
+  const pc=payOpen().length;
+  const tabs=[['today','Today',''],['week','This week',''],['review','Weekly review',rv||''],['payments','Payments',pc||'']].concat(AON().filter(a=>a!==P).map(ar),[['taxes','Taxes','']],off('personal')?[]:[ar(P)],[['notes','Notes',''],['search','Search','']]);
   $('#nav').innerHTML=tabs.map(([id,l,c])=>{const ar=AREAS.find(a=>a.id===id);return`<a href="#${id}" class="${view===id?'on':''}${ar?' area':''}" style="--c:${ar?ar.c:'transparent'}"${view===id?' aria-current="page"':''}>${ar?'<i></i>':''}${esc(l)}${c!==''?`<span class="n">${c}</span>`:''}</a>`}).join('');
 }
 function vToday(){
@@ -354,7 +378,7 @@ function vToday(){
   const strip=days.map((d,i)=>{const tot=cnt[i].reduce((a,b)=>a+b,0);return`<button class="wd${i===0?' today':''}" data-go="week"><small>${i===0?'Today':fmt(d,{weekday:'short'})}</small><strong>${pd(d).getDate()}</strong><span class="bars">${cnt[i].map((c,k)=>c?`<i style="--c:${k<AS.length?AS[k].c:'var(--a0)'};flex:0 0 ${c/mx*100}%" title="${c} ${esc(k<AS.length?aName(AS[k].id):'Personal')}"></i>`:'').join('')}</span><em>${tot?tot+(tot===1?' task':' tasks'):'Free'}</em></button>`}).join('');
   const cards=AS.map(a=>{const ao=o.filter(x=>x.area===a.id).sort(sortT),hi=ao.filter(x=>x.pri==='high').length,nx=ao.find(x=>x.due);return`<button class="ac" style="--c:${a.c}" data-go="${a.id}"><span class="h"><span>${esc(aName(a.id))}</span><span>${ao.length} open</span></span><span class="b">${hi?`${hi} high priority. `:''}${nx?`Next: <strong>${esc(nx.title)}</strong>, ${lc(dueTxt(nx.due))}`:ao.length?'Nothing with a date yet.':'All clear.'}</span></button>`}).join('');
   const empty=!all().length?`<div class="welcome"><p><b>Your planner is empty.</b> Add your first task above, or load a few marked examples to see how it works. You can remove them in Settings.</p><button class="btn" data-sample="1">Load examples</button></div>`:'';
-  return empty+`<div class="stats"><div class="st${over.length?' warn':''}"><b>${over.length}</b><span>Overdue</span></div><div class="st"><b>${now.length}</b><span>Due today</span></div><div class="st"><b>${restWk}</b><span>Later this week</span></div><div class="st"><b>${doneWk}</b><span>Done in 7 days</span></div></div>
+  return empty+payBanner()+`<div class="stats"><div class="st${over.length?' warn':''}"><b>${over.length}</b><span>Overdue</span></div><div class="st"><b>${now.length}</b><span>Due today</span></div><div class="st"><b>${restWk}</b><span>Later this week</span></div><div class="st"><b>${doneWk}</b><span>Done in 7 days</span></div></div>
   <div class="wk" aria-label="Next seven days">${strip}</div>
   <div class="split"><section><h2>Today</h2>${over.length?'<h3>Overdue</h3>'+list(over):''}${now.length?'<h3>Due today</h3>'+list(now):''}${!over.length&&!now.length?'<p class="empty">Nothing due today.</p>':''}${hiNo.length?'<h3>High priority, no date</h3>'+list(hiNo):''}${soon.length?'<h3>Coming up this week</h3>'+list(soon):''}</section><section><h2>Areas</h2><div class="cards">${cards}</div></section></div>`;
 }
@@ -386,7 +410,7 @@ function vNotes(){
 }
 function vSearch(){
   const q=search.trim().toLowerCase();
-  const res=q?all().filter(x=>x.kind!=='review'&&(x.title+' '+(x.notes||'')+' '+aName(x.area)).toLowerCase().includes(q)):[];
+  const res=q?all().filter(x=>(x.kind==='task'||x.kind==='note')&&(x.title+' '+(x.notes||'')+' '+aName(x.area)).toLowerCase().includes(q)):[];
   const ts=res.filter(x=>x.kind==='task').sort((a,b)=>a.done-b.done||sortT(a,b)),ns=res.filter(x=>x.kind==='note');
   return`<label class="fld">Search tasks and notes<input id="q" type="search" value="${esc(search)}" placeholder="Search…"></label><div id="sr" style="margin-top:14px">${q?(ts.length?'<h3>Tasks</h3>'+list(ts):'')+(ns.length?'<h3>Notes</h3><div class="notes">'+ns.map(noteCard).join('')+'</div>':'')+(!res.length?'<p class="empty">Nothing matches.</p>':''):''}</div>`;
 }
@@ -397,11 +421,11 @@ function render(){
   nav();$('#stPgp').checked=!off('pgp');
   const m=$('#main'),f=document.activeElement&&document.activeElement.id;
   const keepQa=f==='qaT'?$('#qaT').value:null;
-  m.innerHTML=view==='today'?vToday():view==='week'?vWeek():view==='notes'?vNotes():view==='taxes'?vTaxes():view==='search'?vSearch():view==='review'?vReview():vArea(view);
+  m.innerHTML=view==='today'?vToday():view==='week'?vWeek():view==='notes'?vNotes():view==='taxes'?vTaxes():view==='search'?vSearch():view==='review'?vReview():view==='payments'?vPayments():vArea(view);
   if(f==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(keepQa!==null&&$('#qaT')){$('#qaT').value=keepQa;$('#qaT').focus()}
 }
-function route(){const h=location.hash.slice(1);view=['today','week','review','notes','search','taxes'].concat(AON().map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;if(off(lastArea))lastArea=(AON()[0]||{}).id;if(!$('#qaT'))$('#qaWrap').innerHTML=qaHTML(lastArea);else if(AREAS.some(a=>a.id===view)&&!$('#qaT').value)$('#qaA').value=view;render();window.scrollTo(0,0);const on=$('#nav .on'),nv=$('#nav');if(on&&(on.offsetLeft<nv.scrollLeft||on.offsetLeft+on.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=on.offsetLeft-16}
+function route(){const h=location.hash.slice(1);view=['today','week','review','payments','notes','search','taxes'].concat(AON().map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;if(off(lastArea))lastArea=(AON()[0]||{}).id;if(!$('#qaT'))$('#qaWrap').innerHTML=qaHTML(lastArea);else if(AREAS.some(a=>a.id===view)&&!$('#qaT').value)$('#qaA').value=view;render();window.scrollTo(0,0);const on=$('#nav .on'),nv=$('#nav');if(on&&(on.offsetLeft<nv.scrollLeft||on.offsetLeft+on.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=on.offsetLeft-16}
 
 
 /* ---------- taxes (tax year 2026, filed in 2027), from Lex's Dec 7 tax to-do list ---------- */
@@ -429,9 +453,16 @@ function vTaxes(){
 
 function migrateAreas(){let n=0;const now=Date.now();for(const id in S.items){const it=S.items[id];if(!it.deleted&&it.tax&&(it.area==='personal'||!it.area)){S.items[id]={...it,area:'taxes',updated:now};n++;continue}if(!it.deleted&&(it.kind==='task'||it.kind==='note')&&!it.area){S.items[id]={...it,area:'personal',updated:now};n++}}if(n)changed()}
 /* ---------- monthly recurring tasks ---------- */
+const LATE_NOTES=`QuickBooks adds automatic late fees around the 6th. Before then:
+1. Payments tab: confirm every payment there is applied in QuickBooks, then tick it off.
+2. QuickBooks > Sales > Invoices, filter to Open or Overdue. If a customer already paid one, match their existing bank deposit to the invoice (Receive payment). Don't add a new payment on top of the deposit, or it counts twice.
+3. Banking > Categorized: customer deposits should be matched to invoices, not categorized to Sales.
+4. Bank rules: none should auto-post customer payments to Sales.
+5. A late fee already hit a paid invoice? Delete the fee line from that invoice.`;
 const RECUR=[
  {k:'yoke-enter',area:'54transport',due:(y,m)=>new Date(y,m,1),pri:'high',title:n=>`Enter Yoke's ${n} storage bill in QuickBooks`,notes:'Yoke bills on the 1st for that month\'s storage.'},
  {k:'yoke-pay',area:'54transport',due:(y,m)=>new Date(y,m,31),pri:'high',title:n=>`Pay Yoke's ${n} storage bill`,notes:'Due 30 days after the bill date (the 1st).'},
+ {k:'qb-latefee',area:'redcot',start:'2027-01',due:(y,m)=>new Date(y,m,2),pri:'high',title:n=>`Check QuickBooks before ${n} late fees post on the 6th`,notes:LATE_NOTES},
  {k:'storage-inv',area:'54transport',due:(y,m)=>new Date(y,m+1,0),pri:'high',title:n=>`Send ${n} storage invoice`,notes:'Invoice goes out on the last day of the month for that month\'s storage.'},
 ];
 const RECUR_START='2026-12';
@@ -445,6 +476,7 @@ function ensureRecurring(){
     for(const r of RECUR){
       const id='rec-'+r.k+'-'+ym;if(S.items[id])continue;
       if(oldDone&&r.k.startsWith('yoke'))continue;
+      if(r.start&&ym<r.start)continue;
       S.items[id]={id,kind:'task',recur:r.k,area:r.area,title:r.title(mName),due:ymd(r.due(d.getFullYear(),d.getMonth())),pri:r.pri,notes:r.notes,done:false,created:now_,updated:now_};n++;
     }
   }
@@ -461,6 +493,8 @@ function reviewSteps(){
    {k:'overdue',title:'Clear the overdue list',hint:over?`${over} overdue. Do it, give it a new date, or delete it.`:'Nothing overdue right now.',go:'week'}];
   AON().forEach(a=>{const n=o.filter(x=>x.area===a.id).length;st.push({k:'area-'+a.id,c:a.c,title:'Look over '+aName(a.id),hint:`${n} open. Add anything missing, and drop what no longer matters.`,go:a.id})});
   const tx=o.filter(x=>x.tax&&x.due&&x.due<=in30).length;
+  const po=payOpen().length;
+  st.push({k:'payments',c:'var(--a2)',title:'Check new payments in QuickBooks',hint:po?`${po} waiting. Make sure each is applied to its invoice before late fees post on the 6th.`:'Nothing waiting.',go:'payments'});
   st.push({k:'taxes',title:'Check Taxes for the next 30 days',hint:tx?`${tx} due by ${fmt(in30,{month:'short',day:'numeric'})}.`:'Nothing due in the next 30 days.',go:'taxes'});
   if(pd(wk).getMonth()!==pd(end).getMonth()||addD(pd(end),1).getDate()===1){const me=new Date(pd(wk).getFullYear(),pd(wk).getMonth()+1,0);st.push({k:'close',title:`Close the books for ${me.toLocaleDateString('en-US',{month:'long'})}`,hint:'Month end is this week. Reconcile each business account and file the receipts.'})}
   st.push({k:'money',title:'Check bank balances',hint:'Each business and your personal account. Keep business money in its own account.'},
@@ -482,6 +516,56 @@ function vReview(){
   return`<div class="ahead" style="--c:var(--ink)"><div><h2>Weekly review</h2><p>Week of ${fmt(wk,{month:'short',day:'numeric'})}. ${done} of ${st.length} done. About 30 minutes, once a week.</p></div></div>
   <p class="tip" style="margin:0 0 12px">Go top to bottom. Tap a step's name to jump to that tab. The checklist starts fresh every Monday, and a reminder shows up on Sunday.</p><ul class="tl">${rows}</ul>`;
 }
+/* ---------- payments to check in QuickBooks before late fees ---------- */
+const PSRC={relay:'Relay (ACH)',billcom:'Bill.com',portal:"Customer's AP portal",qbpay:'QuickBooks Payments',check:'Check',other:'Other'};
+const money=n=>Number(n||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const pays=()=>all().filter(i=>i.kind==='payment');
+const payOpen=()=>pays().filter(p=>!p.done).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.created-b.created);
+function feeDay(){const d=new Date();return ymd(d.getDate()<=6?new Date(d.getFullYear(),d.getMonth(),6):new Date(d.getFullYear(),d.getMonth()+1,6))}
+function mergeInbox(list){
+  if(!Array.isArray(list))return;let n=0;const now=Date.now();
+  for(const p of list){
+    if(!p||!p.id)continue;const id='pay-'+p.id;if(S.items[id])continue;
+    S.items[id]={id,kind:'payment',auto:true,area:'redcot',title:String(p.payer||'Payment'),amount:Number(p.amount)||0,date:p.date||TODAY(),source:PSRC[p.source]?p.source:'other',invoices:p.invoices||'',notes:[p.account?'Landed in '+p.account:'',p.ref||''].filter(Boolean).join('\n'),done:false,created:p.receivedAt||now,updated:now};n++;
+  }
+  if(n){changed();toast(n===1?'1 new payment to check in QuickBooks.':n+' new payments to check in QuickBooks.')}
+}
+function payBanner(){
+  const o=payOpen();if(!o.length)return'';
+  const fd=feeDay(),dd=diff(fd),tot=o.reduce((a,p)=>a+(Number(p.amount)||0),0);
+  return`<button class="pbar${dd>5?' calm':''}" data-go="payments"><span><b>${o.length} ${o.length===1?'payment':'payments'} to check in QuickBooks (${money(tot)})</b><small>Make sure each one is applied to its invoice before late fees post.</small></span><em>Late fees ${dd===0?'post today':'post '+fmt(fd,{month:'short',day:'numeric'})}</em></button>`;
+}
+function payRow(p){
+  const id=esc(p.id);
+  return`<li class="t${p.done?' done':''}" style="--c:var(--a2)"><button class="ck" data-pchk="${id}" aria-label="${p.done?'Mark not checked':'Mark checked in QuickBooks'}: ${esc(p.title)}"><span></span></button><button class="tt" data-pedit="${id}"><span class="nm">${esc(p.title)} <span class="amt">${money(p.amount)}</span></span><span class="meta"><span>${p.date?fmt(p.date,{month:'short',day:'numeric',year:'numeric'}):''}</span><span>${esc(PSRC[p.source]||'Other')}</span>${p.invoices?`<span>Invoices ${esc(p.invoices)}</span>`:'<span class="od">Which invoices?</span>'}${p.notes?`<span class="sn">${esc(p.notes.split('\n')[0])}</span>`:''}</span></button></li>`;
+}
+function vPayments(){
+  const o=payOpen(),dn=pays().filter(p=>p.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  const fd=feeDay(),dd=diff(fd);
+  return`<div class="ahead" style="--c:var(--a2)"><div><h2>Payments to check</h2><p>${o.length?`${o.length} waiting.`:'All checked.'} QuickBooks late fees ${dd===0?'post today':'post '+fmt(fd,{weekday:'short',month:'short',day:'numeric'})}.</p></div><button class="btn" data-newpay="1">Log a payment</button></div>
+  <ol class="steps"><li>When a payment comes in, find it in QuickBooks under <b>Sales &gt; Customers</b> or the invoice itself.</li><li>Check the invoice shows <b>Paid</b> (or the right balance). For one payment that covers several invoices, check each one.</li><li>If it isn't applied, match the existing bank deposit to the invoice with <b>Receive payment</b>. Don't add a second payment.</li><li>Tick it off here.</li></ol>
+  ${o.length?`<ul class="tl">${o.map(payRow).join('')}</ul>`:'<p class="empty">Nothing waiting. New payments show up here when you log them or when a bank email is picked up.</p>'}
+  ${dn.length?`<details><summary>Checked (${dn.length})</summary><ul class="tl">${dn.slice(0,50).map(payRow).join('')}</ul></details>`:''}`;
+}
+let payEditing=null;
+function openPay(id){
+  const p=id?S.items[id]:{title:'',amount:'',date:TODAY(),source:'relay',invoices:'',notes:'',done:false};
+  payEditing=id;$('#pdH').textContent=id?'Edit payment':'Log a payment';
+  $('#p-src').innerHTML=Object.entries(PSRC).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
+  $('#p-payer').value=p.title;$('#p-amt').value=p.amount;$('#p-date').value=p.date||'';$('#p-src').value=p.source||'other';$('#p-inv').value=p.invoices||'';$('#p-notes').value=p.notes||'';$('#p-done').checked=!!p.done;
+  $('#p-del').hidden=!id;$('#pd').showModal();$('#p-payer').focus();
+}
+$('#pdF').addEventListener('submit',e=>{
+  e.preventDefault();const title=$('#p-payer').value.trim(),amount=Math.round(Number($('#p-amt').value)*100)/100;if(!title||!(amount>0))return;
+  const base=payEditing?{...S.items[payEditing]}:{id:'pay-'+uid(),kind:'payment',area:'redcot',created:Date.now(),done:false};
+  const done=$('#p-done').checked;
+  Object.assign(base,{title,amount,date:$('#p-date').value,source:$('#p-src').value,invoices:$('#p-inv').value.trim(),notes:$('#p-notes').value,done,doneAt:done?(base.doneAt||Date.now()):null});
+  put(base);$('#pd').close();
+});
+$('#p-cancel').addEventListener('click',()=>$('#pd').close());
+$('#p-del').addEventListener('click',()=>{const it=S.items[payEditing],prev={...it};put({...it,deleted:true});$('#pd').close();toast('Deleted payment from '+prev.title,()=>put({...prev,deleted:false}))});
+function togglePay(id){const p=S.items[id];if(!p)return;const prev={...p};put({...p,done:!p.done,doneAt:p.done?null:Date.now()});if(!p.done)toast('Checked: '+p.title+' '+money(p.amount),()=>put({...prev}))}
+
 /* ---------- actions ---------- */
 function toast(msg,undoFn){$('#toastMsg').textContent=msg;undo=undoFn;$('#toastUndo').hidden=!undoFn;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,6000)}
 $('#toastUndo').addEventListener('click',()=>{if(undo)undo();undo=null;$('#toast').hidden=true});
@@ -518,6 +602,9 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button,a');if(!b)return;const ds=b.dataset;
   if(ds.done)toggle(ds.done);
   else if(ds.rv)toggleRv(ds.rv);
+  else if(ds.pchk)togglePay(ds.pchk);
+  else if(ds.pedit)openPay(ds.pedit);
+  else if(ds.newpay)openPay(null);
   else if(ds.edit){ensureTax(ds.edit);openEd(ds.edit)}
   else if(ds.go)location.hash=ds.go;
   else if('newnote' in ds)openEd(null,'note',ds.newnote);
