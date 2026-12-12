@@ -462,7 +462,7 @@ const LATE_NOTES=`QuickBooks adds automatic late fees around the 6th. Before the
 const RECUR=[
  {k:'yoke-enter',area:'54transport',due:(y,m)=>new Date(y,m,1),pri:'high',title:n=>`Enter Yoke's ${n} storage bill in QuickBooks`,notes:'Yoke bills on the 1st for that month\'s storage.'},
  {k:'yoke-pay',area:'54transport',due:(y,m)=>new Date(y,m,31),pri:'high',title:n=>`Pay Yoke's ${n} storage bill`,notes:'Due 30 days after the bill date (the 1st).'},
- {k:'qb-latefee',area:'redcot',start:'2027-01',due:(y,m)=>new Date(y,m,4),pri:'high',title:n=>`Check QuickBooks before ${n} late fees post on the 6th`,notes:LATE_NOTES},
+ {k:'qb-latefee',area:'redcot',start:'2027-01',due:(y,m)=>new Date(y,m,2),pri:'high',title:n=>`Check QuickBooks before ${n} late fees post on the 6th`,notes:LATE_NOTES},
  {k:'storage-inv',area:'54transport',due:(y,m)=>new Date(y,m+1,0),pri:'high',title:n=>`Send ${n} storage invoice`,notes:'Invoice goes out on the last day of the month for that month\'s storage.'},
 ];
 const RECUR_START='2026-12';

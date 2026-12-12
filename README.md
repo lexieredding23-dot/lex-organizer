@@ -27,7 +27,7 @@ QuickBooks adds automatic late fees around the 6th of each month. If a customer'
 
 - Every new customer payment goes on the Payments tab until you tick it off. Tick it only once QuickBooks shows it applied to the right invoice(s).
 - While anything is waiting, Today shows a banner with the count and the next late-fee date, and the weekly review has a step for it.
-- On the 4th of every month (from January 2027) a high-priority Redcot task reminds you to check QuickBooks before fees post, with the steps in its notes.
+- On the 2nd of every month (from January 2027) a high-priority Redcot task reminds you to check QuickBooks before fees post, with the steps in its notes.
 - Use **Log a payment** for anything that comes in, or let it fill itself (below).
 
 ### Automatic intake (optional)
