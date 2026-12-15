@@ -356,7 +356,7 @@ function parseQuick(text,def){
 function dueTxt(s){const d=diff(s);if(d<0)return'Overdue, '+fmt(s,{month:'short',day:'numeric'});if(d===0)return'Today';if(d===1)return'Tomorrow';if(d<7)return fmt(s,{weekday:'long'});return fmt(s,{month:'short',day:'numeric'})}
 function row(t,showArea=true){
   const id=esc(t.id);
-  return`<li class="t${t.done?' done':''}" style="--c:${aCol(t.area)}"><button class="ck" data-done="${id}" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"><span></span></button><button class="tt" data-edit="${id}"><span class="nm">${esc(t.title)}${t.sample?'<em class="smp">example</em>':''}</span><span class="meta">${showArea?`<b>${esc(aName(t.area))}</b>`:''}${t.due?`<span class="${!t.done&&diff(t.due)<0?'od':''}">${dueTxt(t.due)}</span>`:''}${deskOn(t)?`<span class="hi">${t.done&&t.doneBy?'Done by '+esc(WHON[t.doneBy]||t.doneBy):'For '+esc(WHON[t.assignee])}</span>`:''}${t.pri==='high'&&!t.done?'<span class="hi">High priority</span>':''}${t.notes?`<span class="sn">${esc(t.notes.split('\n')[0])}</span>`:''}</span></button></li>`;
+  return`<li class="t${t.done?' done':''}" style="--c:${aCol(t.area)}"><button class="ck" data-done="${id}" aria-label="${t.done?'Mark not done':'Mark done'}: ${esc(t.title)}"><span></span></button><button class="tt" data-edit="${id}"><span class="nm">${esc(t.title)}${t.sample?'<em class="smp">example</em>':''}</span><span class="meta">${showArea?`<b>${esc(aName(t.area))}</b>`:''}${t.due?`<span class="${!t.done&&diff(t.due)<0?'od':''}">${dueTxt(t.due)}</span>`:''}${deskOn(t)?`<span class="hi">${t.done&&t.doneBy?'Done by '+esc(WHON[t.doneBy]||t.doneBy):'For '+esc(WHON[t.assignee])}</span>`:''}${t.pri==='high'&&!t.done?'<span class="hi">High priority</span>':''}${t.pri==='low'&&!t.done?'<span>Low priority</span>':''}${t.notes?`<span class="sn">${esc(t.notes.split('\n')[0])}</span>`:''}</span></button></li>`;
 }
 const list=(arr,showArea)=>arr.length?`<ul class="tl">${arr.map(t=>row(t,showArea)).join('')}</ul>`:'';
 function qaHTML(area){
@@ -404,7 +404,7 @@ function vWeek(){
 function vArea(id){
   const a=AREAS.find(x=>x.id===id),ts=tasks().filter(x=>x.area===id),o=ts.filter(x=>!x.done),dn=ts.filter(x=>x.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const ov=o.filter(x=>x.due&&x.due<TODAY()).length,ns=all().filter(x=>x.kind==='note'&&x.area===id).sort((a,b)=>b.updated-a.updated);
-  const grp=['high','med','low'].map(p=>{const g=o.filter(x=>x.pri===p).sort(sortT);return g.length?`<h3>${PRIN[p]} priority</h3>`+list(g,false):''}).join('');
+  const grp=list(o.slice().sort(sortT),false);
   return`<div class="ahead" style="--c:${a.c}"><div><h2>${esc(aName(id))}</h2><p>${aDesc(id)?esc(aDesc(id))+'. ':''}${o.length} open${ov?`, ${ov} overdue`:''}, ${dn.length} done</p></div></div>`+`<div class="chips" style="margin-top:12px" aria-label="Common tasks">${a.tpl.map(t=>`<button class="chip" data-tpl="${esc(t)}" data-tarea="${id}">+ ${esc(t)}</button>`).join('')}</div>`+
   `<div class="split" style="margin-top:20px"><section><h2>Tasks</h2>${grp||'<p class="empty">No open tasks here. Add one above.</p>'}${dn.length?`<details><summary>Done (${dn.length})</summary>${list(dn.slice(0,50),false)}</details>`:''}</section>
   <section><div class="row"><h2>Notes</h2><button class="btn" data-newnote="${id}">New note</button></div>${ns.length?`<div class="cards">${ns.map(noteCard).join('')}</div>`:'<p class="empty">Keep contacts, meeting notes or reference info for this area here.</p>'}</section></div>`;
