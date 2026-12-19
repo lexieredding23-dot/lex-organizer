@@ -21,7 +21,7 @@
    COLOUR stone ground, white pages, black ink; cobalt, brick red, saffron for the areas
    TYPE Schibsted Grotesk 700 + Schibsted Grotesk
    LAYOUT tabs across the top, week strip full width, list + area cards side by side; stacked on phone */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#151311);--page:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#eeeae5);--mute:light-dark(#615b54,#a8a199);--rule:light-dark(#e2ded8,#38332e);--soft:light-dark(#f5f3f0,#2a2622);--a1:light-dark(#1f4fd6,#8aa5ff);--a2:light-dark(#c8371e,#ff8d77);--a3:light-dark(#9a6600,#f0b43c);--a4:light-dark(#6a3fc2,#b89cff);--a5:light-dark(#0b7480,#5fd0d8);--a6:light-dark(#2d7a4b,#7fd3a0);--a0:light-dark(#615b54,#a8a199);--on:light-dark(#fff,#151311)}
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#151311);--page:light-dark(#fff,#211e1b);--ink:light-dark(#151311,#eeeae5);--mute:light-dark(#615b54,#a8a199);--rule:light-dark(#e2ded8,#38332e);--soft:light-dark(#f5f3f0,#2a2622);--a1:light-dark(#1f4fd6,#8aa5ff);--a2:light-dark(#c8371e,#ff8d77);--a3:light-dark(#9a6600,#f0b43c);--a4:light-dark(#6a3fc2,#b89cff);--a5:light-dark(#0b7480,#5fd0d8);--a6:light-dark(#2d7a4b,#7fd3a0);--a0:light-dark(#615b54,#a8a199);--k1:light-dark(#b0186a,#ff7ab3);--k2:light-dark(#c25400,#ffa25e);--on:light-dark(#fff,#151311)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -158,18 +158,22 @@ dialog form{padding:22px;display:grid;gap:12px}
 footer{color:var(--mute);font-size:13px;padding-bottom:28px}
 a.btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
 .links{display:flex;flex-wrap:wrap;gap:8px}
-.bk{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:12px;align-items:start;border:0;border-bottom:1px solid var(--rule);padding:12px 0;width:100%;background:none;text-align:left;cursor:pointer}
+.bk{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:12px;align-items:start;border:0;border-bottom:1px solid var(--rule);border-left:5px solid var(--c);padding:12px 0 12px 12px;width:100%;background:none;text-align:left;cursor:pointer}
 .bk:hover .nm{text-decoration:underline}
 .bk .dt b{display:block;font-size:22px;line-height:1.05}
 .bk .dt span{font-size:13px;color:var(--mute)}
-.bk .ty{display:inline-block;font-size:12px;font-weight:700;color:var(--on);background:var(--c);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
+.bk .ty{display:inline-block;font-size:12px;font-weight:700;color:var(--ink);background:var(--soft);border:1px solid var(--rule);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
 .bk .cost{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .bk .cost small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
 .bk .cost small.due{color:var(--a2)}
 .bk.past{opacity:.7}
 .grp{margin-top:18px}
-.grp h3{margin:0;padding-bottom:4px;border-bottom:2px solid var(--ink);color:var(--ink);font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.grp h3{margin:0;padding-bottom:4px;border-bottom:3px solid var(--c);color:var(--c);font-size:15px;display:flex;justify-content:space-between;gap:8px}
 .grp h3 span{color:var(--mute);font-weight:500}
+.chip.cl{display:inline-flex;align-items:center;gap:8px}
+.chip.cl i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip.cl.on{background:var(--c);border-color:var(--c);color:var(--on)}
+.chip.cl.on i{background:var(--on)}
 #lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:16px}
 #lock[hidden]{display:none}
 .lockbox{width:min(400px,100%);background:var(--page);border-radius:16px;padding:28px;display:grid;gap:14px}
@@ -626,6 +630,8 @@ const bookLinks=()=>IOS?`<div class="links">${BOOKAT.map(([n])=>`<a class="btn" 
 const isPgpClient=c=>/^pgp\b/i.test(c||'');
 const trips=()=>all().filter(i=>i.kind==='trip'&&!(off('pgp')&&isPgpClient(i.client)));
 const bkToBook=()=>trips().filter(t=>t.status==='tobook').length;
+const CPAL=['var(--a5)','var(--a4)','var(--a6)','var(--k2)','var(--a3)','var(--a2)'];
+const cCol=c=>{const k=(c||'').trim().toLowerCase();if(!k)return'var(--a0)';if(k==='bad omens')return'var(--k1)';if(/^pgp\b/.test(k))return'var(--a1)';let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return CPAL[h%CPAL.length]};
 const sortB=(a,b)=>(a.start||'').localeCompare(b.start||'')||a.created-b.created;
 const bClients=()=>[...new Set(['Bad Omens'].concat(off('pgp')?[]:['PGP crew'],trips().map(t=>t.client).filter(Boolean)))];
 let bcF='all',btF='all',lastClient='';
@@ -634,7 +640,7 @@ function bkRow(t){
   const when=t.start?`<b>${pd(t.start).getDate()}</b><span>${fmt(t.start,{month:'short'})}</span>`:'<b>–</b>';
   const range=t.end&&t.end!==t.start?' to '+fmt(t.end,{month:'short',day:'numeric'}):'';
   const bill=t.bill?(t.status==='billed'?'<small>Billed back</small>':'<small class="due">To bill back</small>'):'<small>Not billed</small>';
-  return`<button class="bk${past?' past':''}" style="--c:${ty.c}" data-trip="${esc(t.id)}"><span class="dt">${when}</span><span><span class="nm"><span class="ty">${ty.n}</span>${esc(t.details||ty.d)}</span><span class="meta"><b>${esc(t.client)}</b>${t.project?`<span>${esc(t.project)}</span>`:''}${t.travelers?`<span>${esc(t.travelers)}</span>`:''}${t.start?`<span>${fmt(t.start)}${range}</span>`:''}<span class="${t.status==='tobook'?'od':''}">${BSTATUS[t.status]||''}${t.via&&t.status!=='tobook'?' via '+esc(t.via):''}${t.conf?' · #'+esc(t.conf):''}</span></span></span><span class="cost">${t.cost?money(t.cost):''}${bill}</span></button>`;
+  return`<button class="bk${past?' past':''}" style="--c:${cCol(t.client)}" data-trip="${esc(t.id)}"><span class="dt">${when}</span><span><span class="nm"><span class="ty">${ty.n}</span>${esc(t.details||ty.d)}</span><span class="meta"><b>${esc(t.client)}</b>${t.project?`<span>${esc(t.project)}</span>`:''}${t.travelers?`<span>${esc(t.travelers)}</span>`:''}${t.start?`<span>${fmt(t.start)}${range}</span>`:''}<span class="${t.status==='tobook'?'od':''}">${BSTATUS[t.status]||''}${t.via&&t.status!=='tobook'?' via '+esc(t.via):''}${t.conf?' · #'+esc(t.conf):''}</span></span></span><span class="cost">${t.cost?money(t.cost):''}${bill}</span></button>`;
 }
 function vTravel(){
   const all_=trips(),cl=bClients();if(bcF!=='all'&&!cl.includes(bcF))bcF='all';
@@ -643,12 +649,12 @@ function vTravel(){
   const toBook=f.filter(t=>t.status==='tobook').length;
   const unbilled=f.filter(t=>t.bill&&t.status!=='billed').reduce((s,t)=>s+Number(t.cost||0),0);
   const mo=t0.slice(0,7),moSpend=f.filter(t=>(t.start||'').startsWith(mo)).reduce((s,t)=>s+Number(t.cost||0),0);
-  const groups={};up.forEach(t=>{const k=t.client+(t.project?' · '+t.project:'');(groups[k]=groups[k]||[]).push(t)});
-  const grpHTML=Object.entries(groups).map(([k,arr])=>`<div class="grp"><h3>${esc(k)}<span>${arr.length} · ${money(arr.reduce((s,t)=>s+Number(t.cost||0),0))}</span></h3>${arr.map(bkRow).join('')}</div>`).join('');
+  const groups={};up.forEach(t=>{const k=t.client+(t.project?' · '+t.project:'');(groups[k]=groups[k]||[]).push(t);groups[k].c=cCol(t.client)});
+  const grpHTML=Object.entries(groups).map(([k,arr])=>`<div class="grp" style="--c:${arr.c}"><h3>${esc(k)}<span>${arr.length} · ${money(arr.reduce((s,t)=>s+Number(t.cost||0),0))}</span></h3>${arr.map(bkRow).join('')}</div>`).join('');
   const short=n=>money(n).replace(/\.00$/,'');
   return`<div class="ahead" style="--c:var(--a3)"><div><h2>Booking travel</h2><p>Book in AmTrav or Engine, then log it here with the confirmation number so every client's trips and bill-backs stay in one place.</p></div><button class="btn" data-newtrip="1">Add booking</button></div>
   ${bookLinks()}
-  <div class="chips" style="margin-top:16px">${[['all','All clients']].concat(cl.map(c=>[c,c])).map(([k,l])=>`<button class="chip${bcF===k?' on':''}" data-bcf="${esc(k)}">${esc(l)}</button>`).join('')}</div>
+  <div class="chips" style="margin-top:16px"><button class="chip${bcF==='all'?' on':''}" data-bcf="all">All clients</button>${cl.map(c=>`<button class="chip cl${bcF===c?' on':''}" style="--c:${cCol(c)}" data-bcf="${esc(c)}"><i></i>${esc(c)}</button>`).join('')}</div>
   <div class="chips">${[['all','All types']].concat(Object.entries(BTYPES).map(([k,v])=>[k,k==='ground'?'Ground transport':v.n])).map(([k,l])=>`<button class="chip${btF===k?' on':''}" data-btf="${k}">${l}</button>`).join('')}</div>
   <div class="stats" style="margin-top:8px"><div class="st"><b>${up.length}</b><span>Upcoming</span></div><div class="st${toBook?' warn':''}"><b>${toBook}</b><span>Still to book</span></div><div class="st"><b>${short(unbilled)}</b><span>To bill back</span></div><div class="st"><b>${short(moSpend)}</b><span>Booked for ${pd(t0).toLocaleDateString('en-US',{month:'long'})}</span></div></div>
   ${unbilled?`<div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button class="btn" data-bill="1">Copy bill-back summary${bcF==='all'?'':' for '+esc(bcF)}</button></div>`:''}
