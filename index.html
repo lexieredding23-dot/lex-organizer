@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#e7e4df">
 <title>Lex's organizer</title>
-<meta name="claude:search" content="A personal organizer for juggling several areas of work: tasks with due dates and priorities, notes, and a combined Today and This week view. Add tasks with a quick-entry bar, tick them off, and see the week as a strip of days colored by area. Looks like a ruled desk planner with colored index tabs. Also a to-do list, task manager or weekly planner.">
+<meta name="claude:search" content="A personal organizer for juggling several areas of work: tasks with due dates and priorities, notes, and a combined Today and This week view. Add tasks with a quick-entry bar, tick them off, and see the week as a strip of days colored by area. A Booking travel tab logs flights, hotels, ground transport and rides by client and project, with confirmation numbers, costs to bill back and links out to book. Looks like a ruled desk planner with colored index tabs. Also a to-do list, task manager or weekly planner.">
 <link rel="icon" type="image/png" sizes="32x32" href="/img/icon-32.png">
 <link rel="apple-touch-icon" href="/img/icon-180.png">
 <link rel="manifest" href="/manifest.json">
@@ -156,6 +156,20 @@ dialog form{padding:22px;display:grid;gap:12px}
 .toast[hidden]{display:none}
 .toast button{background:none;border:0;color:inherit;font-weight:700;min-height:40px;padding:0 12px;cursor:pointer;text-decoration:underline}
 footer{color:var(--mute);font-size:13px;padding-bottom:28px}
+a.btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.bk{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:12px;align-items:start;border:0;border-bottom:1px solid var(--rule);padding:12px 0;width:100%;background:none;text-align:left;cursor:pointer}
+.bk:hover .nm{text-decoration:underline}
+.bk .dt b{display:block;font-size:22px;line-height:1.05}
+.bk .dt span{font-size:13px;color:var(--mute)}
+.bk .ty{display:inline-block;font-size:12px;font-weight:700;color:var(--on);background:var(--c);border-radius:6px;padding:0 6px;margin-right:6px;vertical-align:1px}
+.bk .cost{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.bk .cost small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.bk .cost small.due{color:var(--a2)}
+.bk.past{opacity:.7}
+.grp{margin-top:18px}
+.grp h3{margin:0;padding-bottom:4px;border-bottom:2px solid var(--ink);color:var(--ink);font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.grp h3 span{color:var(--mute);font-weight:500}
 #lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:16px}
 #lock[hidden]{display:none}
 .lockbox{width:min(400px,100%);background:var(--page);border-radius:16px;padding:28px;display:grid;gap:14px}
@@ -206,6 +220,35 @@ body.locked header,body.locked main,body.locked footer,body.locked .toast{visibi
   <label class="fld"><span>Notes</span><textarea id="p-notes" style="min-height:90px"></textarea></label>
   <label class="pgpsw" style="color:var(--ink)"><input type="checkbox" id="p-done"> Checked: QuickBooks shows it applied to the right invoice</label>
   <div class="acts"><button class="btn danger" id="p-del" type="button">Delete</button><span class="sp"></span><button class="btn ghost" id="p-cancel" type="button">Cancel</button><button class="btn pri" type="submit">Save</button></div>
+</form></dialog>
+
+<dialog id="tr"><form id="trF" method="dialog">
+  <h2 id="trH">New booking</h2>
+  <div class="two">
+    <label class="fld">Type<select id="b-type"><option value="flight">Flight</option><option value="hotel">Hotel</option><option value="ground">Ground transport</option><option value="uber">Uber</option></select></label>
+    <label class="fld">Status<select id="b-status"><option value="tobook">To book</option><option value="booked">Booked</option><option value="billed">Billed back</option></select></label>
+  </div>
+  <div class="two">
+    <label class="fld">Client<input id="b-client" list="b-clients" required autocomplete="off" placeholder="Bad Omens, PGP crew…"></label>
+    <label class="fld">Project<input id="b-project" autocomplete="off" placeholder="Tour leg, show, job name"></label>
+  </div>
+  <datalist id="b-clients"></datalist>
+  <label class="fld">Travelers<input id="b-trav" autocomplete="off" placeholder="Names, separated by commas"></label>
+  <label class="fld"><span id="b-dl">Flight details</span><input id="b-details" autocomplete="off"></label>
+  <div class="two">
+    <label class="fld"><span id="b-sl">Departs</span><input id="b-start" type="date" required></label>
+    <label class="fld"><span id="b-el">Returns</span><input id="b-end" type="date"></label>
+  </div>
+  <div class="two">
+    <label class="fld">Booked through<select id="b-via"><option>AmTrav</option><option>Engine</option><option>Uber</option><option>Direct</option><option>Other</option></select></label>
+    <label class="fld">Confirmation #<input id="b-conf" autocomplete="off"></label>
+  </div>
+  <div class="two">
+    <label class="fld">Cost ($)<input id="b-cost" type="number" step="0.01" min="0" inputmode="decimal"></label>
+    <label class="pgpsw" style="color:var(--ink);align-self:end;min-height:46px"><input type="checkbox" id="b-bill" checked> Bill back to client</label>
+  </div>
+  <label class="fld"><span>Notes</span><textarea id="b-notes" style="min-height:90px" placeholder="Seat requests, loyalty numbers, pickup instructions, anything else"></textarea></label>
+  <div class="acts"><button class="btn danger" id="b-del" type="button">Delete</button><span class="sp"></span><button class="btn ghost" id="b-cancel" type="button">Cancel</button><button class="btn pri" type="submit">Save</button></div>
 </form></dialog>
 
 <dialog id="st"><form id="stF" method="dialog">
@@ -368,7 +411,7 @@ function nav(){
   const ar=a=>[a.id,aName(a.id),n(a.id)],P=AREAS.find(a=>a.id==='personal');
   const rv=reviewLeft();
   const pc=payOpen().length;
-  const tabs=[['today','Today',''],['week','This week',''],['review','Weekly review',rv||''],['payments','Payments',pc||'']].concat(AON().filter(a=>a!==P).map(ar),[['taxes','Taxes','']],off('personal')?[]:[ar(P)],[['notes','Notes',''],['search','Search','']]);
+  const tabs=[['today','Today',''],['week','This week',''],['review','Weekly review',rv||''],['travel','Booking travel',bkToBook()||''],['payments','Payments',pc||'']].concat(AON().filter(a=>a!==P).map(ar),[['taxes','Taxes','']],off('personal')?[]:[ar(P)],[['notes','Notes',''],['search','Search','']]);
   $('#nav').innerHTML=tabs.map(([id,l,c])=>{const ar=AREAS.find(a=>a.id===id);return`<a href="#${id}" class="${view===id?'on':''}${ar?' area':''}" style="--c:${ar?ar.c:'transparent'}"${view===id?' aria-current="page"':''}>${ar?'<i></i>':''}${esc(l)}${c!==''?`<span class="n">${c}</span>`:''}</a>`}).join('');
 }
 function vToday(){
@@ -418,8 +461,9 @@ function vNotes(){
 function vSearch(){
   const q=search.trim().toLowerCase();
   const res=q?all().filter(x=>(x.kind==='task'||x.kind==='note')&&(x.title+' '+(x.notes||'')+' '+aName(x.area)).toLowerCase().includes(q)):[];
+  const bs=q?trips().filter(x=>[x.client,x.project,x.travelers,x.details,x.conf,x.via,x.notes,BTYPES[x.type]&&BTYPES[x.type].n].join(' ').toLowerCase().includes(q)).sort(sortB):[];
   const ts=res.filter(x=>x.kind==='task').sort((a,b)=>a.done-b.done||sortT(a,b)),ns=res.filter(x=>x.kind==='note');
-  return`<label class="fld">Search tasks and notes<input id="q" type="search" value="${esc(search)}" placeholder="Search…"></label><div id="sr" style="margin-top:14px">${q?(ts.length?'<h3>Tasks</h3>'+list(ts):'')+(ns.length?'<h3>Notes</h3><div class="notes">'+ns.map(noteCard).join('')+'</div>':'')+(!res.length?'<p class="empty">Nothing matches.</p>':''):''}</div>`;
+  return`<label class="fld">Search tasks, notes and bookings<input id="q" type="search" value="${esc(search)}" placeholder="Search…"></label><div id="sr" style="margin-top:14px">${q?(ts.length?'<h3>Tasks</h3>'+list(ts):'')+(ns.length?'<h3>Notes</h3><div class="notes">'+ns.map(noteCard).join('')+'</div>':'')+(bs.length?'<h3>Bookings</h3>'+bs.map(bkRow).join(''):'')+(!res.length&&!bs.length?'<p class="empty">Nothing matches.</p>':''):''}</div>`;
 }
 let lastArea='pgp';
 function render(){
@@ -428,11 +472,11 @@ function render(){
   nav();$('#stPgp').checked=!off('pgp');
   const m=$('#main'),f=document.activeElement&&document.activeElement.id;
   const keepQa=f==='qaT'?$('#qaT').value:null;
-  m.innerHTML=view==='today'?vToday():view==='week'?vWeek():view==='notes'?vNotes():view==='taxes'?vTaxes():view==='search'?vSearch():view==='review'?vReview():view==='payments'?vPayments():vArea(view);
+  m.innerHTML=view==='today'?vToday():view==='week'?vWeek():view==='notes'?vNotes():view==='taxes'?vTaxes():view==='search'?vSearch():view==='review'?vReview():view==='payments'?vPayments():view==='travel'?vTravel():vArea(view);
   if(f==='q'){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   if(keepQa!==null&&$('#qaT')){$('#qaT').value=keepQa;$('#qaT').focus()}
 }
-function route(){const h=location.hash.slice(1);view=['today','week','review','payments','notes','search','taxes'].concat(AON().map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;if(off(lastArea))lastArea=(AON()[0]||{}).id;if(!$('#qaT'))$('#qaWrap').innerHTML=qaHTML(lastArea);else if(AREAS.some(a=>a.id===view)&&!$('#qaT').value)$('#qaA').value=view;render();window.scrollTo(0,0);const on=$('#nav .on'),nv=$('#nav');if(on&&(on.offsetLeft<nv.scrollLeft||on.offsetLeft+on.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=on.offsetLeft-16}
+function route(){const h=location.hash.slice(1);view=['today','week','review','travel','payments','notes','search','taxes'].concat(AON().map(a=>a.id)).includes(h)?h:'today';if(AREAS.some(a=>a.id===view))lastArea=view;if(off(lastArea))lastArea=(AON()[0]||{}).id;if(!$('#qaT'))$('#qaWrap').innerHTML=qaHTML(lastArea);else if(AREAS.some(a=>a.id===view)&&!$('#qaT').value)$('#qaA').value=view;render();window.scrollTo(0,0);const on=$('#nav .on'),nv=$('#nav');if(on&&(on.offsetLeft<nv.scrollLeft||on.offsetLeft+on.offsetWidth>nv.scrollLeft+nv.clientWidth))nv.scrollLeft=on.offsetLeft-16}
 
 
 /* ---------- taxes (tax year 2026, filed in 2027), from Lex's Dec 7 tax to-do list ---------- */
@@ -573,6 +617,68 @@ $('#p-cancel').addEventListener('click',()=>$('#pd').close());
 $('#p-del').addEventListener('click',()=>{const it=S.items[payEditing],prev={...it};put({...it,deleted:true});$('#pd').close();toast('Deleted payment from '+prev.title,()=>put({...prev,deleted:false}))});
 function togglePay(id){const p=S.items[id];if(!p)return;const prev={...p};put({...p,done:!p.done,doneAt:p.done?null:Date.now()});if(!p.done)toast('Checked: '+p.title+' '+money(p.amount),()=>put({...prev}))}
 
+/* ---------- booking travel ---------- */
+const BTYPES={flight:{n:'Flight',c:'var(--a1)',d:'Flight details',dp:'Airline, flight #, route',s:'Departs',e:'Returns'},hotel:{n:'Hotel',c:'var(--a2)',d:'Hotel',dp:'Hotel name and city',s:'Check in',e:'Check out'},ground:{n:'Ground',c:'var(--a3)',d:'Ground transport',dp:'Car service, van, bus; pickup and drop-off',s:'Pickup date',e:'End date'},uber:{n:'Uber',c:'var(--a0)',d:'Ride',dp:'From and to',s:'Ride date',e:'End date'}};
+const BSTATUS={tobook:'To book',booked:'Booked',billed:'Billed back'};
+const BOOKAT=[['AmTrav','https://www.amtrav.com/'],['Engine','https://www.engine.com/']];
+const isPgpClient=c=>/^pgp\b/i.test(c||'');
+const trips=()=>all().filter(i=>i.kind==='trip'&&!(off('pgp')&&isPgpClient(i.client)));
+const bkToBook=()=>trips().filter(t=>t.status==='tobook').length;
+const sortB=(a,b)=>(a.start||'').localeCompare(b.start||'')||a.created-b.created;
+const bClients=()=>[...new Set(['Bad Omens'].concat(off('pgp')?[]:['PGP crew'],trips().map(t=>t.client).filter(Boolean)))];
+let bcF='all',btF='all',lastClient='';
+function bkRow(t){
+  const ty=BTYPES[t.type]||BTYPES.flight,past=(t.end||t.start||'')<TODAY();
+  const when=t.start?`<b>${pd(t.start).getDate()}</b><span>${fmt(t.start,{month:'short'})}</span>`:'<b>–</b>';
+  const range=t.end&&t.end!==t.start?' to '+fmt(t.end,{month:'short',day:'numeric'}):'';
+  const bill=t.bill?(t.status==='billed'?'<small>Billed back</small>':'<small class="due">To bill back</small>'):'<small>Not billed</small>';
+  return`<button class="bk${past?' past':''}" style="--c:${ty.c}" data-trip="${esc(t.id)}"><span class="dt">${when}</span><span><span class="nm"><span class="ty">${ty.n}</span>${esc(t.details||ty.d)}</span><span class="meta"><b>${esc(t.client)}</b>${t.project?`<span>${esc(t.project)}</span>`:''}${t.travelers?`<span>${esc(t.travelers)}</span>`:''}${t.start?`<span>${fmt(t.start)}${range}</span>`:''}<span class="${t.status==='tobook'?'od':''}">${BSTATUS[t.status]||''}${t.via&&t.status!=='tobook'?' via '+esc(t.via):''}${t.conf?' · #'+esc(t.conf):''}</span></span></span><span class="cost">${t.cost?money(t.cost):''}${bill}</span></button>`;
+}
+function vTravel(){
+  const all_=trips(),cl=bClients();if(bcF!=='all'&&!cl.includes(bcF))bcF='all';
+  const f=all_.filter(t=>(bcF==='all'||t.client===bcF)&&(btF==='all'||t.type===btF));
+  const t0=TODAY(),up=f.filter(t=>(t.end||t.start||'')>=t0).sort(sortB),past=f.filter(t=>(t.end||t.start||'')<t0).sort((a,b)=>sortB(b,a));
+  const toBook=f.filter(t=>t.status==='tobook').length;
+  const unbilled=f.filter(t=>t.bill&&t.status!=='billed').reduce((s,t)=>s+Number(t.cost||0),0);
+  const mo=t0.slice(0,7),moSpend=f.filter(t=>(t.start||'').startsWith(mo)).reduce((s,t)=>s+Number(t.cost||0),0);
+  const groups={};up.forEach(t=>{const k=t.client+(t.project?' · '+t.project:'');(groups[k]=groups[k]||[]).push(t)});
+  const grpHTML=Object.entries(groups).map(([k,arr])=>`<div class="grp"><h3>${esc(k)}<span>${arr.length} · ${money(arr.reduce((s,t)=>s+Number(t.cost||0),0))}</span></h3>${arr.map(bkRow).join('')}</div>`).join('');
+  const short=n=>money(n).replace(/\.00$/,'');
+  return`<div class="ahead" style="--c:var(--a3)"><div><h2>Booking travel</h2><p>Book in AmTrav or Engine, then log it here with the confirmation number so every client's trips and bill-backs stay in one place.</p></div><button class="btn" data-newtrip="1">Add booking</button></div>
+  <div class="links">${BOOKAT.map(([n,u])=>`<a class="btn" href="${u}" target="_blank" rel="noopener">Book in ${n} ↗</a>`).join('')}</div>
+  <div class="chips" style="margin-top:16px">${[['all','All clients']].concat(cl.map(c=>[c,c])).map(([k,l])=>`<button class="chip${bcF===k?' on':''}" data-bcf="${esc(k)}">${esc(l)}</button>`).join('')}</div>
+  <div class="chips">${[['all','All types']].concat(Object.entries(BTYPES).map(([k,v])=>[k,k==='ground'?'Ground transport':v.n])).map(([k,l])=>`<button class="chip${btF===k?' on':''}" data-btf="${k}">${l}</button>`).join('')}</div>
+  <div class="stats" style="margin-top:8px"><div class="st"><b>${up.length}</b><span>Upcoming</span></div><div class="st${toBook?' warn':''}"><b>${toBook}</b><span>Still to book</span></div><div class="st"><b>${short(unbilled)}</b><span>To bill back</span></div><div class="st"><b>${short(moSpend)}</b><span>Booked for ${pd(t0).toLocaleDateString('en-US',{month:'long'})}</span></div></div>
+  ${unbilled?`<div class="acts" style="justify-content:flex-start;margin:0 0 6px"><button class="btn" data-bill="1">Copy bill-back summary${bcF==='all'?'':' for '+esc(bcF)}</button></div>`:''}
+  ${grpHTML||`<p class="empty">${all_.length?'Nothing upcoming for this filter.':'No bookings yet. Add your first flight, hotel, car or Uber with Add booking, and pick the client so Bad Omens and PGP crew stay separate.'}</p>`}
+  ${past.length?`<details><summary>Past (${past.length})</summary>${past.slice(0,100).map(bkRow).join('')}</details>`:''}`;
+}
+function setBType(){const ty=BTYPES[$('#b-type').value];$('#b-dl').textContent=ty.d;$('#b-details').placeholder=ty.dp;$('#b-sl').textContent=ty.s;$('#b-el').textContent=ty.e}
+let tripEditing=null;
+function openTrip(id){
+  const t=id?S.items[id]:{type:btF==='all'?'flight':btF,status:'tobook',client:bcF!=='all'?bcF:lastClient,via:'AmTrav',bill:true};
+  tripEditing=id;$('#trH').textContent=id?'Edit booking':'New booking';
+  $('#b-clients').innerHTML=bClients().map(c=>`<option value="${esc(c)}">`).join('');
+  $('#b-type').value=t.type||'flight';$('#b-status').value=t.status||'tobook';$('#b-client').value=t.client||'';$('#b-project').value=t.project||'';$('#b-trav').value=t.travelers||'';$('#b-details').value=t.details||'';$('#b-start').value=t.start||'';$('#b-end').value=t.end||'';$('#b-via').value=t.via||'AmTrav';$('#b-conf').value=t.conf||'';$('#b-cost').value=t.cost||'';$('#b-bill').checked=t.bill!==false;$('#b-notes').value=t.notes||'';
+  setBType();$('#b-del').hidden=!id;$('#tr').showModal();(id?$('#b-details'):$('#b-client')).focus();
+}
+$('#b-type').addEventListener('change',setBType);
+$('#trF').addEventListener('submit',e=>{
+  e.preventDefault();const client=$('#b-client').value.trim(),start=$('#b-start').value;if(!client||!start)return;
+  const base=tripEditing?{...S.items[tripEditing]}:{id:'trip-'+uid(),kind:'trip',created:Date.now()};
+  const end=$('#b-end').value,cost=$('#b-cost').value;
+  Object.assign(base,{type:$('#b-type').value,status:$('#b-status').value,client,project:$('#b-project').value.trim(),travelers:$('#b-trav').value.trim(),details:$('#b-details').value.trim(),start,end:end&&end>=start?end:'',via:$('#b-via').value,conf:$('#b-conf').value.trim(),cost:cost===''?'':Math.round(Number(cost)*100)/100,bill:$('#b-bill').checked,notes:$('#b-notes').value,title:client+' '+$('#b-details').value.trim()});
+  lastClient=client;put(base);$('#tr').close();toast((tripEditing?'Saved ':'Added ')+BTYPES[base.type].n.toLowerCase()+' for '+client);
+});
+$('#b-cancel').addEventListener('click',()=>$('#tr').close());
+$('#b-del').addEventListener('click',()=>{const it=S.items[tripEditing],prev={...it};put({...it,deleted:true});$('#tr').close();toast('Deleted booking',()=>put({...prev,deleted:false}))});
+function copyBill(){
+  const f=trips().filter(t=>t.bill&&t.status!=='billed'&&(bcF==='all'||t.client===bcF)).sort((a,b)=>a.client.localeCompare(b.client)||sortB(a,b));
+  const by={};f.forEach(t=>(by[t.client]=by[t.client]||[]).push(t));
+  const txt=Object.entries(by).map(([c,arr])=>c+'\n'+arr.map(t=>`  ${fmt(t.start,{month:'short',day:'numeric'})}  ${BTYPES[t.type].n}  ${t.details||''}${t.project?' ('+t.project+')':''}${t.travelers?' – '+t.travelers:''}${t.conf?'  #'+t.conf:''}  ${money(t.cost)}`).join('\n')+'\n  Total: '+money(arr.reduce((s,t)=>s+Number(t.cost||0),0))).join('\n\n');
+  navigator.clipboard.writeText(txt).then(()=>toast('Bill-back summary copied. Paste it into an invoice or email.')).catch(()=>toast("Couldn't copy on this browser."));
+}
+
 /* ---------- actions ---------- */
 function toast(msg,undoFn){$('#toastMsg').textContent=msg;undo=undoFn;$('#toastUndo').hidden=!undoFn;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,6000)}
 $('#toastUndo').addEventListener('click',()=>{if(undo)undo();undo=null;$('#toast').hidden=true});
@@ -609,7 +715,12 @@ function removeSamples(){all().filter(x=>x.sample).forEach(x=>{S.items[x.id]={..
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,a');if(!b)return;const ds=b.dataset;
-  if(ds.done)toggle(ds.done);
+  if(ds.trip)openTrip(ds.trip);
+  else if(ds.newtrip)openTrip(null);
+  else if('bcf' in ds){bcF=ds.bcf;render()}
+  else if('btf' in ds){btF=ds.btf;render()}
+  else if(ds.bill)copyBill();
+  else if(ds.done)toggle(ds.done);
   else if(ds.rv)toggleRv(ds.rv);
   else if(ds.pchk)togglePay(ds.pchk);
   else if(ds.pedit)openPay(ds.pedit);
