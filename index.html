@@ -621,6 +621,8 @@ function togglePay(id){const p=S.items[id];if(!p)return;const prev={...p};put({.
 const BTYPES={flight:{n:'Flight',c:'var(--a1)',d:'Flight details',dp:'Airline, flight #, route',s:'Departs',e:'Returns'},hotel:{n:'Hotel',c:'var(--a2)',d:'Hotel',dp:'Hotel name and city',s:'Check in',e:'Check out'},ground:{n:'Ground',c:'var(--a3)',d:'Ground transport',dp:'Car service, van, bus; pickup and drop-off',s:'Pickup date',e:'End date'},uber:{n:'Uber',c:'var(--a0)',d:'Ride',dp:'From and to',s:'Ride date',e:'End date'}};
 const BSTATUS={tobook:'To book',booked:'Booked',billed:'Billed back'};
 const BOOKAT=[['AmTrav','https://www.amtrav.com/'],['Engine','https://www.engine.com/']];
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const bookLinks=()=>IOS?`<div class="links">${BOOKAT.map(([n])=>`<a class="btn" href="shortcuts://run-shortcut?name=${encodeURIComponent('Open '+n)}">Open ${n} app</a>`).join('')}</div><p class="tip">Opens the app through your "Open AmTrav" and "Open Engine" Shortcuts. Or use the website: ${BOOKAT.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(', ')}.</p>`:`<div class="links">${BOOKAT.map(([n,u])=>`<a class="btn" href="${u}" target="_blank" rel="noopener">Book in ${n} ↗</a>`).join('')}</div>`;
 const isPgpClient=c=>/^pgp\b/i.test(c||'');
 const trips=()=>all().filter(i=>i.kind==='trip'&&!(off('pgp')&&isPgpClient(i.client)));
 const bkToBook=()=>trips().filter(t=>t.status==='tobook').length;
@@ -645,7 +647,7 @@ function vTravel(){
   const grpHTML=Object.entries(groups).map(([k,arr])=>`<div class="grp"><h3>${esc(k)}<span>${arr.length} · ${money(arr.reduce((s,t)=>s+Number(t.cost||0),0))}</span></h3>${arr.map(bkRow).join('')}</div>`).join('');
   const short=n=>money(n).replace(/\.00$/,'');
   return`<div class="ahead" style="--c:var(--a3)"><div><h2>Booking travel</h2><p>Book in AmTrav or Engine, then log it here with the confirmation number so every client's trips and bill-backs stay in one place.</p></div><button class="btn" data-newtrip="1">Add booking</button></div>
-  <div class="links">${BOOKAT.map(([n,u])=>`<a class="btn" href="${u}" target="_blank" rel="noopener">Book in ${n} ↗</a>`).join('')}</div>
+  ${bookLinks()}
   <div class="chips" style="margin-top:16px">${[['all','All clients']].concat(cl.map(c=>[c,c])).map(([k,l])=>`<button class="chip${bcF===k?' on':''}" data-bcf="${esc(k)}">${esc(l)}</button>`).join('')}</div>
   <div class="chips">${[['all','All types']].concat(Object.entries(BTYPES).map(([k,v])=>[k,k==='ground'?'Ground transport':v.n])).map(([k,l])=>`<button class="chip${btF===k?' on':''}" data-btf="${k}">${l}</button>`).join('')}</div>
   <div class="stats" style="margin-top:8px"><div class="st"><b>${up.length}</b><span>Upcoming</span></div><div class="st${toBook?' warn':''}"><b>${toBook}</b><span>Still to book</span></div><div class="st"><b>${short(unbilled)}</b><span>To bill back</span></div><div class="st"><b>${short(moSpend)}</b><span>Booked for ${pd(t0).toLocaleDateString('en-US',{month:'long'})}</span></div></div>
